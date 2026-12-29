@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## 0.3.1
+
+### Fixed
+
+- Make CSS module virtual IDs and hashes platform-independent so the committed client bundle matches a clean Linux build and the CI bundle check passes.
+
 ## 0.3.0
 
 ### Added

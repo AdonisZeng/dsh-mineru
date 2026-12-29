@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { dirname, relative, resolve as resolvePath } from 'node:path'
+import { dirname, relative, resolve as resolvePath, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { transform } from 'lightningcss'
 import { Rolldown } from 'tsdown'
@@ -36,21 +36,24 @@ interface CompiledStyle {
 
 export function createCssModulesPlugin() {
   const styles = new Map<string, CompiledStyle>()
+  const packageRelativePosix = (path: string): string => relative(PACKAGE_ROOT, path).split(sep).join('/')
 
   return {
     name: 'dsh-css-modules-inline',
     resolveId(source: string, importer: string | undefined) {
       if (!source.endsWith('.module.css')) return null
       const absolute = importer === undefined ? source : resolvePath(dirname(importer), source)
-      return CSS_VIRTUAL_PREFIX + absolute + CSS_VIRTUAL_SUFFIX
+      return CSS_VIRTUAL_PREFIX + packageRelativePosix(absolute) + CSS_VIRTUAL_SUFFIX
     },
     async load(this: { addWatchFile(path: string): void }, virtualId: string) {
       if (!virtualId.startsWith(CSS_VIRTUAL_PREFIX)) return null
-      const fileId = virtualId.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
+      const relativeId = virtualId.slice(CSS_VIRTUAL_PREFIX.length, -CSS_VIRTUAL_SUFFIX.length)
+      const fileId = resolvePath(PACKAGE_ROOT, relativeId)
       this.addWatchFile(fileId)
       const source = await readFile(fileId)
       const { code, exports: cssExports } = transform({
-        filename: fileId,
+        // Stable POSIX filename keeps CSS module hashes identical across build platforms.
+        filename: relativeId,
         code: source,
         cssModules: { pattern: 'dshm_[hash]_[local]' },
         minify: true,
@@ -60,7 +63,7 @@ export function createCssModulesPlugin() {
         classMap[local] = value.name
       }
       styles.set(virtualId, {
-        path: relative(PACKAGE_ROOT, fileId).replaceAll('\\', '/'),
+        path: relativeId,
         text: code.toString(),
       })
       return `export default ${JSON.stringify(classMap)};`
