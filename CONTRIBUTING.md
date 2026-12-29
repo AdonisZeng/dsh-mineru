@@ -6,7 +6,7 @@ This guide covers local setup, tests, end-to-end tests, manual verification, DSH
 
 - Node.js `^24.22.3 || >=26.13.1` and the pnpm version named by `packageManager` in [package.json](package.json).
 - `pnpm install` installs into a workspace-local store (`.pnpm-store/`, see [pnpm-workspace.yaml](pnpm-workspace.yaml)). DSH host packages are pinned exactly in `devDependencies` and `autoInstallPeers` is off, so the compiler sees one copy of each.
-- Generated output (`lib/`) is not committed. Run `pnpm run build` before installing the checkout into DSH with `link:` and before any smoke script; `test:e2e` builds for you.
+- Generated output (`lib/`) is committed so GitHub (`github:`) installs work without a build step. After source changes, run `pnpm run build` and commit the updated `lib/`; CI checks that the committed bundle matches a fresh build. Run `pnpm run build` before installing the checkout into DSH with `link:` and before any smoke script; `test:e2e` builds for you.
 
 ## Scripts
 
@@ -108,7 +108,7 @@ This fork does not currently publish to npm or run a tag-triggered publish workf
 
 1. **Version bump**: update `"version"` in `package.json`.
 2. **Update maintained docs**: rename `## Unreleased` in CHANGELOG.md to `## X.Y.Z` (Keep a Changelog categories: `### Added`, `### Changed`, `### Fixed`, `### Removed`), and reconcile README.md, docs/configuration.md, docs/model-reading.md, ARCHITECTURE.md, AGENTS.md and this file with current behavior.
-3. **Verification**: `pnpm run check && git diff --check && pnpm run test:e2e`.
+3. **Verification**: `pnpm run check && git diff --check && git diff --exit-code -- lib && pnpm run test:e2e`.
 4. **Review, commit and annotated tag**: review the complete diff and stage only intended release files; do not blindly stage unrelated workspace edits. The tag must equal `v` + the package version.
 
    ```sh

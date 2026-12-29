@@ -8,7 +8,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Establish the community fork [AdonisZeng/dsh-mineru](https://github.com/AdonisZeng/dsh-mineru) under the original MIT License; retain the upstream copyright notice and add the fork maintainer's copyright notice.
 - Rename the package, plugin bundle row, settings page namespace and key, RPC channel, log labels, default storage root and hostname override environment variable from `dsh-pdf-mineru` / `pdf-mineru` / `DSH_PDF_MINERU_HOSTNAME` to `dsh-mineru` / `DSH_MINERU_HOSTNAME`. Existing profile rows under `dsh-pdf-mineru`, cached results under `$DSH_HOME/cache/pdf-mineru`, and the old environment variable are not migrated automatically.
-- Mark the package `private` and switch README install and update instructions to source builds until a fork-owned npm package is published.
+- Mark the package `private`; document GitHub and local-source installs until a fork-owned npm package is published.
+
+### Fixed
+
+- Commit the generated `lib/` bundle (host bundle, client bundle and PDF.js worker) so `github:` installs load successfully without a separate build step; CI verifies that the committed bundle matches a fresh build.
 
 ### Removed
 

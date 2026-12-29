@@ -17,7 +17,7 @@
 
 </div>
 
-> **社区分支**：本项目基于 [Yurzi/dsh-pdf-mineru](https://github.com/Yurzi/dsh-pdf-mineru) 继续开发，由 [AdonisZeng](https://github.com/AdonisZeng) 维护，原始代码采用 MIT License。当前尚未发布到 npm，请按下方「从源码安装」使用。
+> **社区分支**：本项目基于 [Yurzi/dsh-pdf-mineru](https://github.com/Yurzi/dsh-pdf-mineru) 继续开发，由 [AdonisZeng](https://github.com/AdonisZeng) 维护，原始代码采用 MIT License。当前尚未发布到 npm，可直接从 GitHub 安装，或按下方「本地源码安装」使用。
 
 ## 核心亮点
 
@@ -35,9 +35,19 @@
 - Node.js `^24.22.3 || >=26.13.1`。
 - 设置页需要 DSH Web；没有 Web 服务的宿主仍可使用两个模型工具，配置直接写在 profile 中。
 
-### 从源码安装
+### 从 GitHub 安装（推荐）
 
-本仓库目前不发布 npm 包。仓库不提交构建产物，先在源码目录执行：
+本仓库已提交构建产物 `lib/`，可以直接从 GitHub 安装：
+
+```sh
+dsh plugin --profile web add github:AdonisZeng/dsh-mineru
+```
+
+本仓库目前不发布 npm 包。
+
+### 本地源码安装
+
+修改源码后先在源码目录构建：
 
 ```sh
 pnpm install
@@ -52,7 +62,8 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-mineru
 
 ### 更新
 
-拉取本仓库最新源码后重新构建并重启 DSH：
+- GitHub 安装：在 **Plugins / 插件** 页面更新 `dsh-mineru`，或移除后重新执行上面的 `add github:AdonisZeng/dsh-mineru` 命令。
+- 本地源码安装：拉取源码后重新构建并重启 DSH：
 
 ```sh
 git pull

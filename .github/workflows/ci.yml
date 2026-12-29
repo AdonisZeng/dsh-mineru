@@ -24,5 +24,8 @@ jobs:
       - name: Check
         run: pnpm run check
 
+      - name: Check committed bundle is current
+        run: git diff --exit-code -- lib
+
       - name: Pack dry run
         run: pnpm pack --dry-run
