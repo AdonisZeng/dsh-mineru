@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { SELF_HOSTED_TIERS, type MinerUModel, type ParseMethod, type SelfHostedTier } from '../../config/model.js'
+import { MINERU_LANGUAGES, SELF_HOSTED_TIERS, type MinerUModel, type ParseMethod, type SelfHostedTier } from '../../config/model.js'
 import { patchActiveProvider, PROVIDER_MODELS, updateConfigSection } from '../helpers.js'
 import type { MineruKey } from '../locales.js'
 import { useSettings } from '../settings-context.js'
@@ -11,6 +11,13 @@ const TIER_LABEL: { readonly [T in SelfHostedTier]: MineruKey } = {
   flash: 'tier.flash', basic: 'tier.basic', standard: 'tier.standard', advanced: 'tier.advanced',
 }
 const MODEL_LABEL: { readonly [M in MinerUModel]: MineruKey } = { pipeline: 'model.pipeline', vlm: 'model.vlm' }
+const LANGUAGE_LABEL: { readonly [L in typeof MINERU_LANGUAGES[number]]: MineruKey } = {
+  ch: 'language.ch', ch_server: 'language.ch_server', en: 'language.en', japan: 'language.japan',
+  korean: 'language.korean', chinese_cht: 'language.chinese_cht', ta: 'language.ta', te: 'language.te',
+  ka: 'language.ka', el: 'language.el', th: 'language.th', latin: 'language.latin',
+  arabic: 'language.arabic', cyrillic: 'language.cyrillic', east_slavic: 'language.east_slavic',
+  devanagari: 'language.devanagari',
+}
 
 export function ParsingSection(): ReactNode {
   const { settings, t } = useSettings()
@@ -48,6 +55,7 @@ export function ParsingSection(): ReactNode {
       <SelectField<MinerUModel>
         id="mineru-model"
         label={t('field.model')}
+        hint={t('field.model.hint')}
         note={adjusted.includes('model') ? t('adjusted.model') : undefined}
         value={defaults.model}
         options={models.map(model => ({ value: model, label: t(MODEL_LABEL[model]) }))}
@@ -56,6 +64,7 @@ export function ParsingSection(): ReactNode {
       <SelectField<ParseMethod>
         id="mineru-parse-method"
         label={t('field.parseMethod')}
+        hint={t('field.parseMethod.hint')}
         note={adjusted.includes('parseMethod') ? t('adjusted.parseMethod') : undefined}
         value={defaults.parseMethod}
         options={methods.map(method => ({ value: method, label: t(METHOD_LABEL[method]) }))}
@@ -63,6 +72,17 @@ export function ParsingSection(): ReactNode {
           settings.edit(config => updateConfigSection(config, 'defaults', { parseMethod, ocr: parseMethod === 'ocr' }))
         }}
       />
+      {official ? (
+        <SelectField<string>
+          id="mineru-language"
+          label={t('field.language')}
+          hint={t('field.language.hint')}
+          note={adjusted.includes('language') ? t('adjusted.language') : undefined}
+          value={defaults.language}
+          options={MINERU_LANGUAGES.map(language => ({ value: language, label: t(LANGUAGE_LABEL[language]) }))}
+          onChange={language => { settings.edit(config => updateConfigSection(config, 'defaults', { language })) }}
+        />
+      ) : null}
       <SwitchRow
         id="mineru-formula"
         label={t('field.formula')}

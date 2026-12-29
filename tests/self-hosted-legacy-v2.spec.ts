@@ -111,7 +111,7 @@ describe('SelfHostedLegacyV2Provider', () => {
       expect(post.headers.authorization).toBe('Bearer secret-key')
       expect(post.headers['content-type']).toMatch(/^multipart\/form-data; boundary=/)
       expect(multipartFields(post.body)).toEqual({
-        backend: 'pipeline', parse_method: 'auto', lang_list: 'ch', formula_enable: 'true', table_enable: 'true',
+        backend: 'vlm-engine', parse_method: 'auto', lang_list: 'ch', formula_enable: 'true', table_enable: 'true',
         start_page_id: start, end_page_id: end,
         return_md: 'true', return_middle_json: 'true', return_model_output: 'false', return_content_list: 'true', return_images: 'true',
       })

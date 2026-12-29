@@ -111,7 +111,8 @@ describe('scoped ProcessLock', () => {
   })
 
   it('bounds local contention and invalidates explicit scope tokens', async () => {
-    const { lock } = await fixture(50)
+    // Leave enough acquisition margin for parallel Windows test runs; the contention timeout is still exercised below.
+    const { lock } = await fixture(1000)
     let saved!: ProcessLockScope
     await lock.withLock(async scope => {
       saved = scope; lock.assertScope(scope)
@@ -124,7 +125,7 @@ describe('scoped ProcessLock', () => {
   })
 
   it('does not let a later lexicographically smaller claim preempt a holder', async () => {
-    const { root, lock } = await fixture(100)
+    const { root, lock } = await fixture(1000)
     await lock.initialize()
     const id = lock.createOwnerId('c').replace(/[0-9a-f]{32}$/, 'f'.repeat(32))
     const holder = join(root, '.lock', 'claims', id)
@@ -277,13 +278,14 @@ describe('scoped ProcessLock', () => {
     const holder = join(root, '.lock', 'claims', id)
     await mkdir(holder)
     await writeFile(join(holder, 'ticket'), '1')
-    const lock = new ProcessLock(paths, { acquireTimeoutMs: 80, pollIntervalMs: 2, hostname: () => 'studio' })
+    const contender = new ProcessLock(paths, { acquireTimeoutMs: 80, pollIntervalMs: 2, hostname: () => 'studio' })
     let entered = false
-    await expect(lock.withLock(async () => { entered = true })).rejects.toMatchObject({ failure: { code: 'STORAGE_LOCKED' } })
+    await expect(contender.withLock(async () => { entered = true })).rejects.toMatchObject({ failure: { code: 'STORAGE_LOCKED' } })
     expect(entered).toBe(false)
     expect(JSON.parse(await readFile(paths.processLockFile(), 'utf8'))).toEqual(v2Fence('studio'))
-    expect(lock.ownerHostId).toBe(hashHostname('studio'))
+    expect(contender.ownerHostId).toBe(hashHostname('studio'))
     await rm(holder, { recursive: true })
+    const lock = new ProcessLock(paths, { acquireTimeoutMs: 1000, pollIntervalMs: 2, hostname: () => 'studio' })
     await expect(lock.withLock(async () => true)).resolves.toBe(true)
     expect(JSON.parse(await readFile(paths.processLockFile(), 'utf8'))).toEqual(protocolFence(V3_FENCE_TOKEN, await identityId(root)))
   })

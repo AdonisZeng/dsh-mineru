@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isVolatile } from '@deepseek-ai/cosmokit'
-import { defaultProviderConfig, providerById, type MinerUConfig } from '../src/config/model.js'
+import { MINERU_LANGUAGES, defaultProviderConfig, providerById, type MinerUConfig } from '../src/config/model.js'
 import { defaultMinerUConfig, parseConfig } from '../src/config/parse.js'
 import { Config } from '../src/config/schema.js'
 import { asProviderConfigId } from '../src/domain/ids.js'
@@ -20,7 +20,7 @@ describe('MinerU config defaults', () => {
     const config = base()
     expect(config).toMatchObject({
       schemaVersion: 3, activeProvider: 'mp_self_hosted',
-      defaults: { model: 'pipeline', parseMethod: 'auto', ocr: false },
+      defaults: { model: 'vlm', parseMethod: 'auto', ocr: false, language: 'ch' },
       retry: { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 10000 },
       output: { maxInlineChars: 12000, maxInlineImages: 6 },
       storage: { retainSources: false },
@@ -56,6 +56,7 @@ describe('MinerU config domain validation', () => {
     ['official plain HTTP', () => only({ ...official, baseURL: 'http://mineru.example/v4' }), /HTTPS/],
     ['official model outside its models list', () => officialWith({ model: 'vlm', parseMethod: 'auto', ocr: false }, { models: ['pipeline'] }), /does not support defaults.model/],
     ['official txt parse method', () => officialWith({ model: 'pipeline', parseMethod: 'txt', ocr: false }), /cannot use txt/],
+    ['official language outside documented values', () => officialWith({ language: 'ja' }), /defaults.language/],
     ['txt parse method with OCR', () => officialWith({ parseMethod: 'txt', ocr: true }), /conflicts/],
     ['auto parse method with OCR', () => officialWith({ parseMethod: 'auto', ocr: true }), /conflicts/],
     ...(['fastest', '', 'STANDARD', 1, null, false] as const).map(tier =>
@@ -136,6 +137,13 @@ describe('MinerU config normalization', () => {
     })
     expect(parseConfig(officialWith({ ocr: true })).defaults).toMatchObject({ ocr: true, parseMethod: 'ocr' })
     expect(parseConfig(officialWith({ parseMethod: 'ocr' })).defaults).toMatchObject({ ocr: true, parseMethod: 'ocr' })
+  })
+
+  it('accepts every documented official language while leaving self-hosted language values untouched', () => {
+    for (const language of MINERU_LANGUAGES) {
+      expect(parseConfig(officialWith({ language })).defaults.language).toBe(language)
+    }
+    expect(parseConfig({ ...base(), defaults: { ...base().defaults, language: 'ja' } }).defaults.language).toBe('ja')
   })
 
   it('fills omitted retry settings with defaults', () => {

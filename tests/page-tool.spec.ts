@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { testPng } from './fixtures/png.js'
@@ -41,9 +41,10 @@ describe('original-page tool contract', () => {
   it('renders locally and delivers a schema-valid page attachment without parsing', async () => {
     renderPageRoute.mockResolvedValue({ name: 'paper.pdf', page: 2, page_count: 3, sha256: 'a'.repeat(64), renderer: 'pdfjs', data: new Uint8Array([1]), media_type: 'image/png' })
     const h = await harness()
-    const args = { file_path: '/paper.pdf', view: 'page', pages: 2, expected_sha256: 'a'.repeat(64) }
+    const source = resolve('/paper.pdf')
+    const args = { file_path: source, view: 'page', pages: 2, expected_sha256: 'a'.repeat(64) }
     const result = await h.read(args)
-    expect(renderPageRoute).toHaveBeenCalledWith({ file_path: '/paper.pdf', page: 2, expectedSha256: 'a'.repeat(64), maxFileBytes: expect.any(Number), signal: expect.any(AbortSignal) })
+    expect(renderPageRoute).toHaveBeenCalledWith({ file_path: source, page: 2, expectedSha256: 'a'.repeat(64), maxFileBytes: expect.any(Number), signal: expect.any(AbortSignal) })
     expect(h.reader.readContent).not.toHaveBeenCalled()
     const tool = h.tool('read_pdf')
     expect(validateJsonSchemaValue(tool.output.schema, result, 'value')).toEqual([])

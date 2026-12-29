@@ -2,17 +2,27 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
-## Unreleased
+## 0.3.0
+
+### Added
+
+- Add a document-language selector for official cloud profiles and validate official cloud language values against MinerU's documented language list.
 
 ### Changed
 
 - Establish the community fork [AdonisZeng/dsh-mineru](https://github.com/AdonisZeng/dsh-mineru) under the original MIT License; retain the upstream copyright notice and add the fork maintainer's copyright notice.
 - Rename the package, plugin bundle row, settings page namespace and key, RPC channel, log labels, default storage root and hostname override environment variable from `dsh-pdf-mineru` / `pdf-mineru` / `DSH_PDF_MINERU_HOSTNAME` to `dsh-mineru` / `DSH_MINERU_HOSTNAME`. Existing profile rows under `dsh-pdf-mineru`, cached results under `$DSH_HOME/cache/pdf-mineru`, and the old environment variable are not migrated automatically.
 - Mark the package `private`; document GitHub and local-source installs until a fork-owned npm package is published.
+- Default the shared parse model and first-boot configuration to `vlm`, MinerU's recommended model for complex layouts and formulas; `pipeline` remains selectable.
+- Clarify the parsing-mode labels and hints: `Auto` does not force OCR, while scanned or image-only PDFs should explicitly use `OCR`.
 
 ### Fixed
 
 - Commit the generated `lib/` bundle (host bundle, client bundle and PDF.js worker) so `github:` installs load successfully without a separate build step; CI verifies that the committed bundle matches a fresh build.
+- Send the official cloud batch upload's `enable_formula`, `enable_table` and `language` fields at the request top level, as documented, instead of inside each `files[]` entry.
+- Map the documented official cloud business error codes (`-500`, `-10001`, `-10002`, `-60001`–`-60022`) to typed failures, marking transient service, queue, parse and read failures as retryable on safe GET requests.
+- Join temporary staging artifact paths with the platform path module and make filesystem path assertions platform-independent, fixing the test suite on Windows.
+- Make the E2E harness use platform-appropriate npm, pnpm and CLI command shims so the host E2E suite can run on Windows.
 
 ### Removed
 

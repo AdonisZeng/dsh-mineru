@@ -14,6 +14,7 @@ import {
   MINERU_CONFIG_SCHEMA_VERSION,
   SELF_HOSTED_TIERS,
   defaultProviderConfig,
+  isMinerULanguage,
   type MinerUConfig,
   type ProviderConfig,
   type ProviderConfigOf,
@@ -310,6 +311,7 @@ export function parseCanonical(input: Record<string, unknown>, fallback: MinerUC
   if (active.type === 'official-v4') {
     if (!active.models.includes(result.defaults.model)) throw new TypeError('active official provider does not support defaults.model')
     if (result.defaults.parseMethod === 'txt') throw new TypeError('official-v4 cannot use txt as defaults.parseMethod')
+    if (!isMinerULanguage(result.defaults.language)) throw new TypeError('official-v4 defaults.language must be a documented MinerU language')
   }
   if (result.retry.baseDelayMs > result.retry.maxDelayMs) {
     throw new TypeError('retry.baseDelayMs cannot exceed retry.maxDelayMs')

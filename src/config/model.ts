@@ -11,6 +11,17 @@ export const MINERU_CONFIG_SCHEMA_VERSION = 3 as const
 export const SELF_HOSTED_TIERS = ['flash', 'basic', 'standard', 'advanced'] as const
 export type SelfHostedTier = typeof SELF_HOSTED_TIERS[number]
 
+/** Documented MinerU language values for the precise and Agent APIs. */
+export const MINERU_LANGUAGES = [
+  'ch', 'ch_server', 'en', 'japan', 'korean', 'chinese_cht', 'ta', 'te', 'ka', 'el', 'th',
+  'latin', 'arabic', 'cyrillic', 'east_slavic', 'devanagari',
+] as const
+export type MinerULanguage = typeof MINERU_LANGUAGES[number]
+
+export function isMinerULanguage(value: string): value is MinerULanguage {
+  return (MINERU_LANGUAGES as readonly string[]).includes(value)
+}
+
 export interface SelfHostedLegacyV2Config {
   readonly id: ProviderConfigId
   readonly type: 'self-hosted-legacy-v2'
@@ -145,7 +156,7 @@ export function providerById(config: MinerUConfig, id: ProviderConfigId): Provid
 }
 
 export const DEFAULT_PARSE_DEFAULTS: ParseDefaults = {
-  model: 'pipeline',
+  model: 'vlm',
   ocr: false,
   parseMethod: 'auto',
   language: 'ch',

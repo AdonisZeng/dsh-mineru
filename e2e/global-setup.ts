@@ -20,7 +20,10 @@ export default function setup(project: TestProject): void {
   rmSync(artifacts, { recursive: true, force: true })
   mkdirSync(artifacts, { recursive: true })
   const install = ensureDsh()
-  const e2e = { install, cli: join(install, 'node_modules/.bin/dsh'), env: isolatedEnvironment(), tarball: packPlugin() }
+  const e2e = {
+    install, cli: join(install, 'node_modules/.bin', process.platform === 'win32' ? 'dsh.cmd' : 'dsh'),
+    env: isolatedEnvironment(), tarball: packPlugin(),
+  }
   // The first command against a profile creates it from the shipped template.
   dumpConfig(e2e)
   // `--profile` must precede the arguments forwarded to pnpm. The store lives

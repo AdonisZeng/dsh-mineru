@@ -1,6 +1,6 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { validateJsonSchemaValue } from '@deepseek-ai/dsh-tools'
 import { isJsonValue } from '@deepseek-ai/dsh-util-values'
@@ -99,12 +99,13 @@ describe('read_pdf argument boundary', () => {
     let maxInlineChars = 2000
     const h = await toolHarness({ config: () => withOutput({ maxInlineChars }) })
     const exec = h.exec()
+    const absolute = resolve('/abs/paper.pdf')
     await h.read({ file_path: 'docs/paper.pdf', pages: 2 }, exec)
     maxInlineChars = 3000
-    await h.read({ file_path: '/abs/paper.pdf' }, exec)
-    expect(h.reader.readContent).toHaveBeenNthCalledWith(1, '/workspace/docs/paper.pdf', selectQuery({ pages: new Set([2]) }),
+    await h.read({ file_path: absolute }, exec)
+    expect(h.reader.readContent).toHaveBeenNthCalledWith(1, resolve('/workspace', 'docs/paper.pdf'), selectQuery({ pages: new Set([2]) }),
       expect.objectContaining({ output: expect.objectContaining({ maxInlineChars: 2000 }) }), undefined, exec.signal)
-    expect(h.reader.readContent).toHaveBeenNthCalledWith(2, '/abs/paper.pdf', selectQuery(),
+    expect(h.reader.readContent).toHaveBeenNthCalledWith(2, absolute, selectQuery(),
       expect.objectContaining({ output: expect.objectContaining({ maxInlineChars: 3000 }) }), undefined, exec.signal)
   })
 })
@@ -278,7 +279,7 @@ describe('async_parse_pdf submission', () => {
     const id = await h.submit({ file_path: 'paper.pdf' })
     maxInlineChars = 5000
     await h.ctx.jobs.wait(id, 1000, h.session.id)
-    expect(summarize).toHaveBeenCalledWith('/workspace/paper.pdf', expect.objectContaining({ output: expect.objectContaining({ maxInlineChars: 1000 }) }), expect.any(AbortSignal), expect.any(Function))
+    expect(summarize).toHaveBeenCalledWith(resolve('/workspace', 'paper.pdf'), expect.objectContaining({ output: expect.objectContaining({ maxInlineChars: 1000 }) }), expect.any(AbortSignal), expect.any(Function))
     expect(defaultMinerUConfig().output.maxInlineChars).not.toBe(1000)
   })
 })

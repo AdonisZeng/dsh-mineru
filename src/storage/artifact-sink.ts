@@ -11,7 +11,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { link, mkdir, unlink } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { Readable, Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { asFileId, asOperationId, type MinerUFileId, type OperationId } from '../domain/ids.js'
@@ -147,7 +147,7 @@ export class StagingArtifactSink implements ArtifactSink {
   async writeTemporary(name: string, input: ArtifactInput, maxBytes: number): Promise<TemporaryArtifact> {
     const safeName = assertSafeFileName(name, 'temporary artifact name')
     const destDir = this.paths.stagingTempDir(this.operationId)
-    const destPath = `${destDir}/${safeName}`
+    const destPath = join(destDir, safeName)
 
     const { bytes, sha256 } = await streamToFile(input, destPath, maxBytes, this.signal)
 

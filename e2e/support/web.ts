@@ -28,7 +28,9 @@ export const webLog = join(run, 'web.log')
  */
 export async function startWeb(e2e: E2EContext): Promise<WebServer> {
   const port = await freePort()
-  const child = spawn(e2e.cli, ['web', '--no-open', '--host', '127.0.0.1', '--port', String(port)], { cwd: run, env: e2e.env })
+  const child = spawn(e2e.cli, ['web', '--no-open', '--host', '127.0.0.1', '--port', String(port)], {
+    cwd: run, env: e2e.env, ...(process.platform === 'win32' ? { shell: true } : {}),
+  })
   const log = createWriteStream(webLog, { flags: 'a' })
   child.stdout.pipe(log)
   child.stderr.pipe(log)

@@ -143,13 +143,13 @@ pnpm run build
 <details>
 <summary><strong>扫描件识别效果不好怎么办？</strong></summary>
 
-在设置页把解析方式改为 `ocr`（自部署 4.1+ 对应各 profile 的 OCR 模式）。模型工具不接受 `ocr`、`model` 等解析参数，不能让 Agent 通过工具参数切换。修改解析配置会产生新的缓存身份，下次读取会重新解析。
+在设置页把解析方式改为 `ocr`（自部署 4.1+ 对应各 profile 的 OCR 模式）。`自动` 不会强制开启 OCR，扫描件或图片型 PDF 请显式选择 `ocr`。模型工具不接受 `ocr`、`model` 等解析参数，不能让 Agent 通过工具参数切换。修改解析配置会产生新的缓存身份，下次读取会重新解析。
 </details>
 
 <details>
 <summary><strong>Pipeline 和 VLM 有什么区别？</strong></summary>
 
-两者是官方云和 3.x 旧版服务的解析模型。Pipeline 速度快、资源占用低，适合多数常规版面；VLM 使用视觉多模态模型，复杂图文混排和特殊公式效果通常更好。自部署 4.1+ 不选择模型，改用解析档位。
+两者是官方云和 3.x 旧版服务的解析模型。Pipeline 速度快、资源占用低，适合多数常规版面；VLM 使用视觉多模态模型，复杂图文混排和特殊公式效果通常更好。插件默认使用 VLM（MinerU 官方推荐），可在设置页切换为 Pipeline。自部署 4.1+ 不选择模型，改用解析档位。
 </details>
 
 <details>

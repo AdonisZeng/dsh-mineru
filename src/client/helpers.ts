@@ -6,6 +6,7 @@ import {
   DEFAULT_RETRY_CONFIG,
   DEFAULT_STORAGE_OPTIONS,
   defaultProviderConfig,
+  isMinerULanguage,
   PROVIDER_TYPES,
   type MinerUConfig,
   type MinerUModel,
@@ -83,8 +84,9 @@ export function normalizeProviderDefaults(config: MinerUConfig, provider: Provid
   const model = provider.models.includes(config.defaults.model) ? config.defaults.model : provider.models[0]
   if (model === undefined) return config
   const parseMethod = config.defaults.parseMethod === 'txt' ? 'auto' : config.defaults.parseMethod
-  if (model === config.defaults.model && parseMethod === config.defaults.parseMethod) return config
-  return { ...config, defaults: { ...config.defaults, model, parseMethod, ocr: parseMethod === 'ocr' } }
+  const language = isMinerULanguage(config.defaults.language) ? config.defaults.language : DEFAULT_PARSE_DEFAULTS.language
+  if (model === config.defaults.model && parseMethod === config.defaults.parseMethod && language === config.defaults.language) return config
+  return { ...config, defaults: { ...config.defaults, model, parseMethod, ocr: parseMethod === 'ocr', language } }
 }
 
 export function activateProvider(config: MinerUConfig, providerId: string): MinerUConfig {

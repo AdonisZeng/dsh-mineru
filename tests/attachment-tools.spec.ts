@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { cursorForRemainder, decodeReadCursor } from '../src/reader/read-cursor.js'
 import { ATTACHMENT_HOST_PATH, FILE_REF, selectQuery, toolHarness, type ToolHarnessOptions } from './support/tool-harness.js'
@@ -79,7 +80,7 @@ describe('file_path against the effective working directory', () => {
       await h.read({ file_path: 'paper.pdf', ...(mode === 'page' ? { view: 'page', pages: 2 } : {}) })
     }
     const calls = mode === 'async' ? h.reader.summarize.mock.calls : mode === 'page' ? h.reader.viewPage.mock.calls : h.reader.readContent.mock.calls
-    expect(calls[0]?.[0]).toBe('/workspace/new-directory/paper.pdf')
+    expect(calls[0]?.[0]).toBe(resolve('/workspace/new-directory', 'paper.pdf'))
     expect(h.ensure).toHaveBeenCalledOnce()
   })
 

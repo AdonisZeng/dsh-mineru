@@ -2,15 +2,15 @@ export interface OfficialV4BatchFileItem {
   readonly name: string
   readonly data_id: string
   readonly is_ocr?: boolean
-  readonly enable_formula?: boolean
-  readonly enable_table?: boolean
-  readonly language?: string
   readonly page_ranges?: string
   readonly layout_model?: string
 }
 
 export interface OfficialV4BatchSubmitRequest {
   readonly files: readonly OfficialV4BatchFileItem[]
+  readonly enable_formula?: boolean
+  readonly enable_table?: boolean
+  readonly language?: string
   readonly model_version?: string
   readonly extra_formats?: readonly string[]
   readonly no_cache?: boolean

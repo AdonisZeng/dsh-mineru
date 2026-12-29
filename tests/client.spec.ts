@@ -326,6 +326,13 @@ describe('provider switching', () => {
     expect(visibleAdjustments(cloud)).toEqual([])
   })
 
+  it('resets an undocumented language when switching to the cloud and shows the notice', () => {
+    const legacy = run(loaded(), edit(config => ({ ...config, defaults: { ...config.defaults, language: 'ja' } })))
+    const cloud = run(legacy, { type: 'activate', providerId: OFFICIAL })
+    expect(cloud.draft.defaults.language).toBe('ch')
+    expect(visibleAdjustments(cloud)).toEqual(['language'])
+  })
+
   it('leaves shared defaults untouched when switching to V1', () => {
     const legacy = txtLegacy()
     const v1 = run(legacy, { type: 'activate', providerId: V1 })

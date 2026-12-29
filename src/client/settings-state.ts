@@ -14,7 +14,7 @@ export type SaveStatus =
 /** Shared default silently changed by a provider switch, shown beside its field while it still holds. */
 export interface Adjustment {
   readonly providerId: string
-  readonly field: 'model' | 'parseMethod'
+  readonly field: 'model' | 'parseMethod' | 'language'
   readonly value: string
 }
 
@@ -59,7 +59,7 @@ export function classifySaveError(error: unknown): SaveStatus {
 }
 
 function adjustmentsFor(before: MinerUConfig, after: MinerUConfig): readonly Adjustment[] {
-  const fields = (['model', 'parseMethod'] as const).filter(field => before.defaults[field] !== after.defaults[field])
+  const fields = (['model', 'parseMethod', 'language'] as const).filter(field => before.defaults[field] !== after.defaults[field])
   return fields.map(field => ({ providerId: after.activeProvider, field, value: after.defaults[field] }))
 }
 

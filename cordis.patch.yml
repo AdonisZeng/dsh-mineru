@@ -30,7 +30,7 @@
             allowInsecureHttp: true
             ocrMode: auto
         defaults:
-          model: pipeline
+          model: vlm
           ocr: false
           parseMethod: auto
           language: ch

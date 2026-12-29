@@ -3,6 +3,7 @@ import { Readable } from 'node:stream'
 import { asFileId, asProviderConfigId } from '../src/domain/ids.js'
 import type { MinerUErrorCode } from '../src/domain/errors.js'
 import type { ProviderCallContext, ProviderJobRef, ProviderSubmittedFile } from '../src/providers/contract.js'
+import { validateProviderCapabilities } from '../src/providers/contract.js'
 import { OfficialV4Provider } from '../src/providers/official-v4/index.js'
 import { bodyText, json, seq, stubFetch, text, type CannedReply, type FetchRoute } from './support/http-fake.js'
 import {
@@ -38,6 +39,13 @@ async function submitSource(name = 'sample.pdf', body = '%PDF-1.4 sample') {
 }
 
 describe('OfficialV4Provider', () => {
+  it('rejects an undocumented language before submission', () => {
+    expect(() => validateProviderCapabilities(
+      canonicalRequest({ semantics: { language: 'ja' } }),
+      provider().capabilities,
+    )).toThrow(/language ja/)
+  })
+
   it('derives an opaque compatibility key without the endpoint or token', () => {
     const key = new OfficialV4Provider({
       id: asProviderConfigId('mp_official_v4'), type: 'official-v4', baseURL: 'https://secret-cluster.mineru.net/api/v4/',
@@ -94,9 +102,12 @@ describe('OfficialV4Provider', () => {
       expect(post?.init.redirect).toBe('error')
       expect(JSON.parse(String(post?.init.body))).toEqual({
         model_version: 'vlm',
+        enable_formula: true,
+        enable_table: true,
+        language: 'ch',
         files: [{
           name: 'sample.pdf', data_id: `data_${String(source.fileId)}`, is_ocr: true,
-          enable_formula: true, enable_table: true, language: 'ch', page_ranges: '1-5',
+          page_ranges: '1-5',
         }],
       })
       expect(put?.url).toBe(PUT_URL)
@@ -112,17 +123,42 @@ describe('OfficialV4Provider', () => {
       expect(submission.state).toBe('processing')
     })
 
-    it.each<[string | number, MinerUErrorCode]>([
-      [4001, 'REMOTE_PARSE_FAILED'],
-      ['A0202', 'AUTHENTICATION_FAILED'],
-      ['A0211', 'AUTHENTICATION_FAILED'],
-      [-60018, 'PROVIDER_QUOTA_EXHAUSTED'],
-      [-60005, 'FILE_TOO_LARGE'],
-    ])('maps business code %s to %s and keeps provider code and trace id', async (code, expected) => {
+    it.each<[string | number, MinerUErrorCode, boolean]>([
+      ['A0202', 'AUTHENTICATION_FAILED', false],
+      ['A0211', 'AUTHENTICATION_FAILED', false],
+      [401, 'AUTHENTICATION_FAILED', false],
+      [-500, 'INVALID_REQUEST', false],
+      [-10001, 'PROVIDER_UNAVAILABLE', true],
+      [-10002, 'INVALID_REQUEST', false],
+      [-60001, 'PROVIDER_UNAVAILABLE', true],
+      [-60002, 'UNSUPPORTED_OPTION', false],
+      [-60003, 'REMOTE_PARSE_FAILED', false],
+      [-60004, 'INVALID_REQUEST', false],
+      [-60005, 'FILE_TOO_LARGE', false],
+      [-60006, 'REMOTE_PARSE_FAILED', false],
+      [-60007, 'PROVIDER_UNAVAILABLE', true],
+      [-60008, 'REMOTE_PARSE_FAILED', false],
+      [-60009, 'PROVIDER_RATE_LIMITED', true],
+      [-60010, 'REMOTE_PARSE_FAILED', true],
+      [-60011, 'UPLOAD_FAILED', false],
+      [-60012, 'JOB_NOT_FOUND', false],
+      [-60013, 'AUTHENTICATION_FAILED', false],
+      [-60014, 'REMOTE_PARSE_FAILED', false],
+      [-60015, 'REMOTE_PARSE_FAILED', false],
+      [-60016, 'REMOTE_PARSE_FAILED', false],
+      [-60017, 'REMOTE_PARSE_FAILED', false],
+      [-60018, 'PROVIDER_QUOTA_EXHAUSTED', false],
+      [-60019, 'PROVIDER_QUOTA_EXHAUSTED', false],
+      [-60020, 'REMOTE_PARSE_FAILED', true],
+      [-60021, 'REMOTE_PARSE_FAILED', true],
+      [-60022, 'REMOTE_PARSE_FAILED', true],
+      [429, 'PROVIDER_RATE_LIMITED', true],
+      [4001, 'REMOTE_PARSE_FAILED', false],
+    ])('maps business code %s to %s (retryable: %s) and keeps provider code and trace id', async (code, expected, retryable) => {
       const { source, request } = await submitSource()
       const fetches = stubFetch({ [SUBMIT]: json(200, { code, msg: 'official business failure', trace_id: 'trace-business' }) })
       await expect(provider().submit(request, [source], context())).rejects.toMatchObject({
-        failure: { code: expected, providerCode: String(code), traceId: 'trace-business' },
+        failure: { code: expected, retryable, providerCode: String(code), traceId: 'trace-business' },
       })
       expect(fetches.calls).toHaveLength(1)
     })
@@ -268,9 +304,15 @@ describe('OfficialV4Provider', () => {
       ['the batch-allocation POST after business code 429', { [SUBMIT]: json(200, { code: 429, msg: 'Business rate limit' }, { 'retry-after': '5' }) },
         async (p, ctx) => { const { source, request } = await submitSource(); return await p.submit(request, [source], ctx) },
         { code: 'PROVIDER_RATE_LIMITED', retryable: true }, SUBMIT],
+      ['the batch-allocation POST after retryable business code -10001', { [SUBMIT]: json(200, { code: -10001, msg: 'Service unavailable' }) },
+        async (p, ctx) => { const { source, request } = await submitSource(); return await p.submit(request, [source], ctx) },
+        { code: 'PROVIDER_UNAVAILABLE', retryable: true }, SUBMIT],
       ['an inspect business auth failure', { [status('b')]: json(200, { code: 'A0202', msg: 'Token expired' }) },
         async (p, ctx) => await p.inspect(batchRef('b'), ctx),
         { code: 'AUTHENTICATION_FAILED', retryable: false }, status('b')],
+      ['an inspect non-retryable business failure', { [status('b')]: json(200, { code: -60012, msg: 'task not found' }) },
+        async (p, ctx) => await p.inspect(batchRef('b'), ctx),
+        { code: 'JOB_NOT_FOUND', retryable: false }, status('b')],
       ['a CDN 404', { [status('b')]: recovered, [`GET ${CDN_URL}`]: text(404, 'Not found') },
         async (p, ctx) => await p.collect(batchRef('b'), canonicalRequest(), new RecordingSink(), ctx),
         { code: 'RESULT_DOWNLOAD_FAILED', retryable: false }, `GET ${CDN_URL}`],
@@ -281,6 +323,18 @@ describe('OfficialV4Provider', () => {
       expect(fetches.callsTo(counted)).toHaveLength(1)
       expect(log.events).toEqual([])
     })
+
+    it.each([-10001, -60007, -60009, -60010, -60020, -60021, -60022])(
+      'retries inspect after transient official business code %s',
+      async code => {
+        const fetches = stubFetch({
+          [status('b')]: seq(json(200, { code, msg: 'temporary upstream failure' }), recovered),
+        })
+        const snapshot = await provider().inspect(batchRef('b'), context())
+        expect(snapshot.state).toBe('completed')
+        expect(fetches.callsTo(status('b'))).toHaveLength(2)
+      },
+    )
 
     it('retries the presigned PUT with a fresh source stream and still no headers', async () => {
       const body = '%PDF-1.4 binary content for fresh stream verification'

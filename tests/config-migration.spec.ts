@@ -74,6 +74,16 @@ describe('self-hosted provider configuration migration', () => {
     expect(parsed.providerMigrations?.map(m=>m.providerId)).toEqual(['mp_existing','mp_secondary'])
   })
 
+  it('repairs an undocumented official language only when loading a historical configuration', () => {
+    const historical = parseConfigWithMigration({ ...oldConfig(2), activeProvider: 'mp_official' })
+    expect(historical.config.defaults.language).toBe('ch')
+    expect(historical.defaultedFields).toContain('defaults.language')
+    const current = defaultMinerUConfig()
+    expect(() => parseConfigWithMigration({
+      ...current, activeProvider: 'mp_official', defaults: { ...current.defaults, language: 'ja' },
+    })).toThrow(/defaults\.language/)
+  })
+
   it('composes type migration with v1 fields merged over a current schema base', () => {
     const input = {...oldConfig(),defaults:{...oldConfig().defaults,artifacts:['markdown']}}
     expect(parseConfigWithMigration(input)).toMatchObject({migrated:true,config:{schemaVersion:3,providers:[{type:'self-hosted-legacy-v2'},{type:'official-v4'},{type:'self-hosted-v1'}]}})
@@ -126,7 +136,7 @@ describe('self-hosted provider configuration migration', () => {
     expect(parsed.config.providers[0]).toMatchObject({type:'self-hosted-legacy-v2',allowInsecureHttp:false,baseURL:'https://localhost:18000',modelMap:{pipeline:'custom-pipeline',vlm:'vlm-engine'}})
     expect(parsed.config.providers[0]?.apiKeyEnv).toBeUndefined()
     expect(parsed.config.providers[0]).not.toHaveProperty('tier')
-    expect(parsed.config.defaults).toMatchObject({model:'pipeline',formula:true,language:'de'})
+    expect(parsed.config.defaults).toMatchObject({model:'vlm',formula:true,language:'de'})
     expect(parsed.config.output).toEqual({maxInlineChars:12000,maxInlineImages:8})
     expect(parsed.config.retry).toEqual({maxAttempts:3,baseDelayMs:1000,maxDelayMs:20000})
     expect(parsed.config.storage.retainSources).toBe(false)

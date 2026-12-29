@@ -42,7 +42,7 @@
 
 | 类型 | 适用服务 | 可配置的解析选项 | 不接受的字段 |
 | --- | --- | --- | --- |
-| `official-v4` | MinerU 官方云 API | `models`；共享解析默认值（不支持 `txt`） | `tier`、`ocrMode`、`modelMap` |
+| `official-v4` | MinerU 官方云 API | `models`；共享解析默认值（默认 `vlm`，不支持 `txt`） | `tier`、`ocrMode`、`modelMap` |
 | `self-hosted-v1` | 自部署 MinerU 4.1+，Tasks API | `tier`（flash / basic / standard / advanced，可省略由服务端决定）、`ocrMode`（auto / txt / ocr） | `modelMap` |
 | `self-hosted-legacy-v2` | 自部署 MinerU 3.x，旧版 `/tasks` API | `modelMap`（pipeline / vlm 到 backend 名称的映射）；共享解析默认值 | `tier`、`ocrMode` |
 
@@ -52,6 +52,7 @@
 - **自部署** 默认要求 HTTPS；本机或内网 HTTP 需打开 `allowInsecureHttp`。凭据可选。
 - `configuredVersion` 是自部署服务的缓存版本标记。原地升级服务或模型后修改它，旧结果就不会再被复用。
 - 自部署 4.1+ 不使用共享默认值里的模型、语言、公式、表格设置。切换到 V1 时这些值在草稿中保持不变，但不会发送给服务，也不影响缓存。
+- 共享解析默认值默认使用 `vlm`（MinerU 官方推荐），可改为 `pipeline`；`language` 默认 `ch`。官方云只接受官方文档列出的 16 个语言值，设置页提供语言下拉。`自动` 解析方式不会强制开启 OCR，扫描件或图片型 PDF 请选择 `ocr`。
 - `txt` 与 `auto` 是不同的解析方式，缓存也分开。`txt` 不保证服务端完全不运行视觉模型。官方云无法表达 `txt`，选中官方云时不能使用它。
 - 档位、OCR 模式、解析方式、模型或 Provider 类型变化都会产生新的缓存身份，下次读取会重新解析。
 
@@ -127,7 +128,7 @@ providers:
       pipeline: pipeline
       vlm: vlm-engine
 defaults:
-  model: pipeline
+  model: vlm
   parseMethod: auto
 ```
 

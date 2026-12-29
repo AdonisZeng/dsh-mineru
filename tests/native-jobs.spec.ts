@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import type { JobEvent } from '@deepseek-ai/dsh-jobs'
 import { ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
@@ -110,6 +111,6 @@ describe('async_parse_pdf with the published job registry', () => {
     await h.ctx.jobs.wait(id, 1000, h.session.id)
     expect(h.ensure).toHaveBeenCalledExactlyOnceWith(exec.agent, exec.signal)
     expect(h.ensure.mock.invocationCallOrder[0]).toBeLessThan(start.mock.invocationCallOrder[0]!)
-    expect(summarize.mock.calls[0]?.[0]).toBe('/workspace/submit-time/paper.pdf')
+    expect(summarize.mock.calls[0]?.[0]).toBe(resolve('/workspace/submit-time', 'paper.pdf'))
   })
 })

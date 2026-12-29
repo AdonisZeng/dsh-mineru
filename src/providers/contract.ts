@@ -12,6 +12,8 @@ export interface ProviderCapabilities {
   readonly parseMethods: readonly ParseMethod[]
   readonly supportsOcr: boolean
   readonly supportsLanguage: boolean
+  /** When present, only these documented language values are accepted. */
+  readonly languages?: readonly string[]
   readonly supportsFormula: boolean
   readonly supportsTable: boolean
   readonly supportsPageRanges: boolean
@@ -131,7 +133,12 @@ export function validateProviderCapabilities(request: CanonicalParseRequest, cap
   if (!capabilities.models.includes(semantics.model)) unsupported(`Provider does not support model ${semantics.model}`)
   if (!capabilities.parseMethods.includes(semantics.parseMethod)) unsupported(`Provider does not support parse method ${semantics.parseMethod}`)
   if (semantics.ocr && !capabilities.supportsOcr) unsupported('Provider does not support OCR')
-  if (semantics.language && semantics.language !== 'auto' && !capabilities.supportsLanguage) unsupported('Provider does not support language selection')
+  if (semantics.language && semantics.language !== 'auto') {
+    if (!capabilities.supportsLanguage) unsupported('Provider does not support language selection')
+    if (capabilities.languages !== undefined && !capabilities.languages.includes(semantics.language)) {
+      unsupported(`Provider does not support language ${semantics.language}`)
+    }
+  }
   if (!capabilities.supportsFormula && semantics.formula) unsupported('Provider does not support formula parsing')
   if (!capabilities.supportsTable && semantics.table) unsupported('Provider does not support table parsing')
   if (semantics.pages !== undefined && !capabilities.supportsPageRanges) unsupported('Provider does not support page ranges')

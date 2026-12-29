@@ -18,6 +18,8 @@ import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import { satisfies } from 'semver'
 import manifest from '../../package.json' with { type: 'json' }
 
+const WINDOWS = process.platform === 'win32'
+
 /** Repository root. */
 export const repo = resolve(import.meta.dirname, '../..')
 
@@ -142,7 +144,9 @@ function installDsh(install: string): void {
     rmSync(staging, { recursive: true, force: true })
     mkdirSync(staging, { recursive: true })
     process.stderr.write(`e2e: installing @deepseek-ai/dsh@${DSH_VERSION} into ${install} (attempt ${attempt}/${INSTALL_ATTEMPTS})\n`)
-    const result = spawnSync('npm', args, { env, encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'] })
+    const result = spawnSync(WINDOWS ? 'npm.cmd' : 'npm', args, {
+      env, encoding: 'utf8', stdio: ['ignore', 'inherit', 'pipe'], ...(WINDOWS ? { shell: true } : {}),
+    })
     process.stderr.write(result.stderr ?? '')
     if (result.status === 0) {
       rmSync(install, { recursive: true, force: true })
@@ -169,7 +173,9 @@ function installDsh(install: string): void {
  * @returns the tarball path.
  */
 export function packPlugin(): string {
-  execFileSync('pnpm', ['pack', '--pack-destination', run], { cwd: repo, encoding: 'utf8' })
+  execFileSync(WINDOWS ? 'pnpm.cmd' : 'pnpm', ['pack', '--pack-destination', run], {
+    cwd: repo, encoding: 'utf8', ...(WINDOWS ? { shell: true } : {}),
+  })
   return join(run, `${manifest.name}-${manifest.version}.tgz`)
 }
 
@@ -180,7 +186,9 @@ export function packPlugin(): string {
  * @returns standard output.
  */
 export function dsh(e2e: Pick<E2EContext, 'cli' | 'env'>, args: readonly string[]): string {
-  return execFileSync(e2e.cli, args, { cwd: run, env: e2e.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  return execFileSync(e2e.cli, args, {
+    cwd: run, env: e2e.env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...(WINDOWS ? { shell: true } : {}),
+  })
 }
 
 /** One row of a composed entry list. */

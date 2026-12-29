@@ -9,6 +9,7 @@ import {
   sanitizeDiagnostic,
   toMinerUFailure,
 } from '../../domain/errors.js'
+import type { MinerUErrorCode } from '../../domain/errors.js'
 import type {
   MinerUFileState,
   MinerUJobState,
@@ -41,7 +42,7 @@ import {
   isRetryableHttpStatus,
   parseRetryAfter,
 } from '../http/retry.js'
-import type { OfficialV4Config } from '../../config/model.js'
+import { MINERU_LANGUAGES, type OfficialV4Config } from '../../config/model.js'
 import type {
   OfficialV4ApiResponse,
   OfficialV4BatchSubmitData,
@@ -81,19 +82,59 @@ function isMissingBatchProbeSentinel(code: number | string, message: string): bo
     && /^task not found or expire(?:d)?[.!]?$/i.test(message.trim())
 }
 
+/** Maps the documented official cloud business codes; transient codes are retryable on safe GETs. */
+function officialBusinessError(code: number | string): { readonly code: MinerUErrorCode; readonly retryable: boolean } {
+  switch (String(code).toUpperCase()) {
+    case 'A0202':
+    case 'A0211':
+    case '401':
+    case '-60013':
+      return { code: 'AUTHENTICATION_FAILED', retryable: false }
+    case '-500':
+    case '-10002':
+    case '-60004':
+      return { code: 'INVALID_REQUEST', retryable: false }
+    case '-60002':
+      return { code: 'UNSUPPORTED_OPTION', retryable: false }
+    case '-60005':
+      return { code: 'FILE_TOO_LARGE', retryable: false }
+    case '-60011':
+      return { code: 'UPLOAD_FAILED', retryable: false }
+    case '-60012':
+      return { code: 'JOB_NOT_FOUND', retryable: false }
+    case '-60018':
+    case '-60019':
+      return { code: 'PROVIDER_QUOTA_EXHAUSTED', retryable: false }
+    case '-60009':
+    case '429':
+      return { code: 'PROVIDER_RATE_LIMITED', retryable: true }
+    case '-10001':
+    case '-60001':
+    case '-60007':
+      return { code: 'PROVIDER_UNAVAILABLE', retryable: true }
+    case '-60010':
+    case '-60020':
+    case '-60021':
+    case '-60022':
+      return { code: 'REMOTE_PARSE_FAILED', retryable: true }
+    case '-60003':
+    case '-60006':
+    case '-60008':
+    case '-60014':
+    case '-60015':
+    case '-60016':
+    case '-60017':
+      return { code: 'REMOTE_PARSE_FAILED', retryable: false }
+    default:
+      return { code: 'REMOTE_PARSE_FAILED', retryable: false }
+  }
+}
+
 function officialBusinessFailure(code: number | string, message: string, traceId?: string, http?: MinerUError['http']): MinerUError {
   const providerCode = String(code)
-  const normalized = providerCode.toUpperCase()
   const details = { provider: 'official-v4' as const, providerCode, ...(traceId === undefined ? {} : { traceId }) }
-  if (normalized === 'A0202' || normalized === 'A0211' || normalized === '401') {
-    return new MinerUError(failure('AUTHENTICATION_FAILED', message, false, details), { http })
-  }
-  if (normalized === '-60018' || normalized === '-60019') {
-    return new MinerUError(failure('PROVIDER_QUOTA_EXHAUSTED', message, false, details), { http })
-  }
-  if (normalized === '-60005') return new MinerUError(failure('FILE_TOO_LARGE', message, false, details), { http })
-  if (normalized === '429') return new MinerUError(failure('PROVIDER_RATE_LIMITED', message, true, details), { http })
-  return new MinerUError(failure('REMOTE_PARSE_FAILED', message, false, details), { http })
+  const mapped = officialBusinessError(code)
+  return new MinerUError(failure(mapped.code, message, mapped.retryable, details), { http })
 }
 
 function externalHttpsUrl(raw: string, label: string): string {
@@ -168,6 +209,7 @@ export class OfficialV4Provider implements MinerUProvider {
       parseMethods: ['auto', 'ocr'],
       supportsOcr: true,
       supportsLanguage: true,
+      languages: MINERU_LANGUAGES,
       supportsFormula: true,
       supportsTable: true,
       supportsPageRanges: true,
@@ -254,15 +296,15 @@ export class OfficialV4Provider implements MinerUProvider {
     }))
 
     const payload: OfficialV4BatchSubmitRequest = {
+      enable_formula: request.semantics.formula,
+      enable_table: request.semantics.table,
+      language: request.semantics.language,
       files: request.files.map((file, i) => {
         const sub = submittedFiles[i]!
         return {
           name: file.name,
           data_id: sub.dataId,
           is_ocr: request.semantics.ocr,
-          enable_formula: request.semantics.formula,
-          enable_table: request.semantics.table,
-          language: request.semantics.language,
           ...(request.semantics.pages !== undefined ? { page_ranges: request.semantics.pages } : {}),
         }
       }),
