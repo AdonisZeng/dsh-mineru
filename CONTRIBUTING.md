@@ -104,7 +104,7 @@ MINERU_API_KEY=<token> pnpm run smoke:official-v4 -- /absolute/path/sample.pdf
 
 The following steps are the authorized release operator's workflow, not permission for an agent doing documentation or verification work to commit, push, tag, publish, or create a release. Obtain explicit authorization for those side effects.
 
-This fork does not currently publish to npm or run a tag-triggered publish workflow. The package is marked `private`; before enabling npm distribution, configure trusted publishing (or another publishing method) for `dsh-mineru` and remove `private`.
+This fork publishes to npm as `@adoniszeng/dsh-mineru`. The package is public, scoped, and declares `"publishConfig": { "access": "public" }`; publishing requires an npm account with publish access to the `@adoniszeng` scope. A tag push does not publish to npm.
 
 1. **Version bump**: update `"version"` in `package.json`.
 2. **Update maintained docs**: rename `## Unreleased` in CHANGELOG.md to `## X.Y.Z` (Keep a Changelog categories: `### Added`, `### Changed`, `### Fixed`, `### Removed`), and reconcile README.md, docs/configuration.md, docs/model-reading.md, ARCHITECTURE.md, AGENTS.md and this file with current behavior.
@@ -120,11 +120,17 @@ This fork does not currently publish to npm or run a tag-triggered publish workf
    git push origin vX.Y.Z
    ```
 
-   Pushing the tag does not publish to npm.
 5. **GitHub release**: use the already-pushed tag and a reviewed notes file kept outside tracked docs.
 
    ```sh
    gh release create vX.Y.Z --verify-tag --title "vX.Y.Z" --notes-file <file>
+   ```
+
+6. **npm publish**: from the clean, verified commit, run `npm publish` and verify the published version:
+
+   ```sh
+   npm publish
+   npm view @adoniszeng/dsh-mineru@X.Y.Z version
    ```
 
 ### GitHub release notes template

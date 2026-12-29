@@ -39,7 +39,7 @@ describe('composition', () => {
   it('adds the plugin row with the first-boot defaults of cordis.patch.yml', () => {
     const [layer] = load(readFileSync(join(repo, 'cordis.patch.yml'), 'utf8')) as [{ insert: [{ config: unknown }] }]
     const row = pluginRow(e2e)
-    expect(row).toMatchObject({ name: 'dsh-mineru', config: { schemaVersion: 3 } })
+    expect(row).toMatchObject({ name: manifest.name, config: { schemaVersion: 3 } })
     expect(row.disabled).toBeUndefined()
     expect(row.config).toEqual(layer.insert[0].config)
   })

@@ -1,8 +1,8 @@
-# dsh-mineru bundle layer. Values below are first-boot composition defaults;
+# @adoniszeng/dsh-mineru bundle layer. Values below are first-boot composition defaults;
 # later edits persist through the DSH settings service.
 - insert:
     - id: dsh-mineru
-      name: 'dsh-mineru'
+      name: '@adoniszeng/dsh-mineru'
       config:
         schemaVersion: 3
         activeProvider: mp_self_hosted

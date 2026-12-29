@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## 0.3.2
+
+### Changed
+
+- Rename the npm package to `@adoniszeng/dsh-mineru` and publish it to the npm registry so DSH can discover and install updates through its registry-backed plugin manager. The internal plugin id, settings namespace and cache path remain `dsh-mineru` for compatibility.
+
 ## 0.3.1
 
 ### Fixed

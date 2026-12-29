@@ -176,7 +176,8 @@ export function packPlugin(): string {
   execFileSync(WINDOWS ? 'pnpm.cmd' : 'pnpm', ['pack', '--pack-destination', run], {
     cwd: repo, encoding: 'utf8', ...(WINDOWS ? { shell: true } : {}),
   })
-  return join(run, `${manifest.name}-${manifest.version}.tgz`)
+  const packedName = manifest.name.replace(/^@/, '').replaceAll('/', '-')
+  return join(run, `${packedName}-${manifest.version}.tgz`)
 }
 
 /**
@@ -217,7 +218,7 @@ export function composedRows(e2e: Pick<E2EContext, 'cli' | 'env'>): ComposedRow[
 
 /** The plugin's composed row. */
 export function pluginRow(e2e: Pick<E2EContext, 'cli' | 'env'>): ComposedRow {
-  const row = composedRows(e2e).find(entry => entry.id === manifest.name)
+  const row = composedRows(e2e).find(entry => entry.name === manifest.name)
   if (row === undefined) throw new Error(`the composed web profile has no ${manifest.name} row`)
   return row
 }

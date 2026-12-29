@@ -24,7 +24,7 @@ export function apply(ctx: Context): void {
 
   ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
     name: 'plugins.bundle.config',
-    key: 'dsh-mineru',
+    key: '@adoniszeng/dsh-mineru',
     locale: NS,
     inject: injected,
   }, SettingsPage))

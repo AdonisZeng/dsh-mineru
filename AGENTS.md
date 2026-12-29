@@ -66,7 +66,7 @@ loopback RPC -> settings persistence / ParseService.probe / StorageMaintenanceSe
 ## Compatibility and settings
 
 - `engines.dsh` alone decides DSH compatibility. Keep DSH peers equal to it and dev pins at its exact lower bound ([upgrade steps](CONTRIBUTING.md#upgrading-the-dsh-baseline)). Use published host types, not ambient replacements.
-- Register the config page only in `plugins.bundle.config`, keyed by `dsh-mineru`, via the public plugin-manager slot contract. No global `settings.section`; do not require the optional `form` prop.
+- Register the config page only in `plugins.bundle.config`, keyed by the package name (`@adoniszeng/dsh-mineru`), via the public plugin-manager slot contract. No global `settings.section`; do not require the optional `form` prop.
 - Settings uses Config `.volatile()` fields and `settings.configure({ auto: false }, ctx.fiber)`. Never write settings during activation; DSH owns legacy document import.
 - Saves are explicit and complete: validate the whole domain config, keep `storageRoot`/`limits` equal to runtime, write live values through `settings.replace` with the actual Loader entry id, and use `ConfigEditor.edit` only for an explicit save of a still-historical raw entry. Failed persistence publishes nothing.
 - Saves are revision-aware: `config.get`/`config.set` carry the host revision; a stale save fails with `mineru/conflict`. Never auto-save drafts or let native forms bypass maintenance confirmation.
