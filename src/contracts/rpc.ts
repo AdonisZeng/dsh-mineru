@@ -6,7 +6,7 @@ import type {
   QuarantineCleanupReport, QuarantineListReport, StorageStatistics,
 } from './maintenance.js'
 
-export const RPC_CHANNEL = '/dsh-pdf-mineru-api'
+export const RPC_CHANNEL = '/dsh-mineru-api'
 
 export const RPC_ENDPOINTS = {
   configGet: 'mineru/config.get',

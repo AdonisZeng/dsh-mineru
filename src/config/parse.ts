@@ -37,7 +37,7 @@ export function defaultMinerUConfig(): MinerUConfig {
     providers: [selfHosted, official, defaultProviderConfig('self-hosted-v1')],
     defaults: { ...DEFAULT_PARSE_DEFAULTS },
     storage: {
-      storageRoot: join(dshHome(), 'cache', 'pdf-mineru'),
+      storageRoot: join(dshHome(), 'cache', 'dsh-mineru'),
       ...DEFAULT_STORAGE_OPTIONS,
     },
     polling: { ...DEFAULT_POLLING_CONFIG },

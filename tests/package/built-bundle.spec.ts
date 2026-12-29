@@ -7,7 +7,7 @@ const builtEntry = fileURLToPath(new URL('../../lib/index.js', import.meta.url))
 
 it('activates the built bundle against native SettingsForms', async () => {
   const built = await import(builtEntry)
-  expect(built).toMatchObject({ name: 'dsh-pdf-mineru', inject: expect.arrayContaining(['tools', 'jobs', 'settings', 'workingDirectory']) })
+  expect(built).toMatchObject({ name: 'dsh-mineru', inject: expect.arrayContaining(['tools', 'jobs', 'settings', 'workingDirectory']) })
   expect('default' in built).toBe(false)
   const host = await loaderFixture({ plugin: built, transport: false })
   const descriptor = () => host.ctx.settings.describe().find(row => row.ns === 'mineru-custom')!

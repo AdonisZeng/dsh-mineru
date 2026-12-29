@@ -1,8 +1,8 @@
-# dsh-pdf-mineru bundle layer. Values below are first-boot composition defaults;
+# dsh-mineru bundle layer. Values below are first-boot composition defaults;
 # later edits persist through the DSH settings service.
 - insert:
-    - id: dsh-pdf-mineru
-      name: 'dsh-pdf-mineru'
+    - id: dsh-mineru
+      name: 'dsh-mineru'
       config:
         schemaVersion: 3
         activeProvider: mp_self_hosted

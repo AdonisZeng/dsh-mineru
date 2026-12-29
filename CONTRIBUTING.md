@@ -48,7 +48,7 @@ Policy:
 | File | Checks |
 | --- | --- |
 | [global-setup.ts](e2e/global-setup.ts) | `dsh plugin add <tarball>` succeeds: the plugin manager accepts `engines.dsh` and installs the production dependencies |
-| [host.e2e.ts](e2e/host.e2e.ts) | `dsh --profile web --dump-config` has the `dsh-pdf-mineru` row with the first-boot defaults of [cordis.patch.yml](cordis.patch.yml). Booted in-process, the profile loads the installed package, resolves `pdfjs-dist`, `@napi-rs/canvas` (with its platform binary) and `yauzl` inside the profile, mounts the plugin on the composition's `tools`, `jobs`, `settings` and `workingDirectory`, and registers both tools. A real `read_pdf` page view with an empty `PATH` renders a generated PDF into a valid PNG through the installed PDF.js worker and Canvas |
+| [host.e2e.ts](e2e/host.e2e.ts) | `dsh --profile web --dump-config` has the `dsh-mineru` row with the first-boot defaults of [cordis.patch.yml](cordis.patch.yml). Booted in-process, the profile loads the installed package, resolves `pdfjs-dist`, `@napi-rs/canvas` (with its platform binary) and `yauzl` inside the profile, mounts the plugin on the composition's `tools`, `jobs`, `settings` and `workingDirectory`, and registers both tools. A real `read_pdf` page view with an empty `PATH` renders a generated PDF into a valid PNG through the installed PDF.js worker and Canvas |
 | [web.e2e.ts](e2e/web.e2e.ts) | In `dsh web` with headless Chromium: localized title and icon; the page sits in the bundle detail, not in global Settings; configuration loads through the owner-only, loopback-Host RPC without refusals; drafts survive tab switches; a save changes the dumped configuration; a stale save in a second tab is refused (`mineru/conflict`) and Reload shows the other tab's value; the API key lands only in `$DSH_HOME/.credentials.yaml`; the connection test reaches a local fake MinerU and reports an unreachable one; a seeded cache result appears under Storage and is deleted after preview and confirmation; no browser console errors |
 
 GUI tests restore the effective configuration they change. No test reaches MinerU or any other external service; the network is used only to install DSH and the plugin's dependencies. Model conversations are out of scope (no mock LLM installs into a profile); nested `run_code` calls are covered by `tests/composition.spec.ts`.
@@ -104,6 +104,8 @@ MINERU_API_KEY=<token> pnpm run smoke:official-v4 -- /absolute/path/sample.pdf
 
 The following steps are the authorized release operator's workflow, not permission for an agent doing documentation or verification work to commit, push, tag, publish, or create a release. Obtain explicit authorization for those side effects.
 
+This fork does not currently publish to npm or run a tag-triggered publish workflow. The package is marked `private`; before enabling npm distribution, configure trusted publishing (or another publishing method) for `dsh-mineru` and remove `private`.
+
 1. **Version bump**: update `"version"` in `package.json`.
 2. **Update maintained docs**: rename `## Unreleased` in CHANGELOG.md to `## X.Y.Z` (Keep a Changelog categories: `### Added`, `### Changed`, `### Fixed`, `### Removed`), and reconcile README.md, docs/configuration.md, docs/model-reading.md, ARCHITECTURE.md, AGENTS.md and this file with current behavior.
 3. **Verification**: `pnpm run check && git diff --check && pnpm run test:e2e`.
@@ -118,7 +120,7 @@ The following steps are the authorized release operator's workflow, not permissi
    git push origin vX.Y.Z
    ```
 
-   **The tag push is the publish trigger.** [publish.yml](.github/workflows/publish.yml) runs on pushed `v*` tags: it verifies that the tag matches the package version, runs `pnpm run check` (build before tests) and publishes to npm with provenance. Inspect its outcome; do not add another publish workflow or run a manual `npm`/`pnpm publish`. Pushing `main` alone or creating GitHub release notes does not publish.
+   Pushing the tag does not publish to npm.
 5. **GitHub release**: use the already-pushed tag and a reviewed notes file kept outside tracked docs.
 
    ```sh
@@ -133,22 +135,21 @@ Omit the `# [Version]` title (GitHub renders the release title). Annotate every 
 [Overview paragraph summarizing the release]
 
 ## Added
-- [Feature description] ([short_sha](https://github.com/Yurzi/dsh-pdf-mineru/commit/full_sha))
+- [Feature description] ([short_sha](https://github.com/AdonisZeng/dsh-mineru/commit/full_sha))
 
 ## Fixed
-- [Bug fix description] ([short_sha](https://github.com/Yurzi/dsh-pdf-mineru/commit/full_sha))
+- [Bug fix description] ([short_sha](https://github.com/AdonisZeng/dsh-mineru/commit/full_sha))
 
 ## Changed
-- [Change description] ([short_sha](https://github.com/Yurzi/dsh-pdf-mineru/commit/full_sha))
+- [Change description] ([short_sha](https://github.com/AdonisZeng/dsh-mineru/commit/full_sha))
 
 ## Removed
-- [Removal description] ([short_sha](https://github.com/Yurzi/dsh-pdf-mineru/commit/full_sha))
+- [Removal description] ([short_sha](https://github.com/AdonisZeng/dsh-mineru/commit/full_sha))
 
-Full Changelog: https://github.com/Yurzi/dsh-pdf-mineru/compare/v[Previous]...v[Current]
+Full Changelog: https://github.com/AdonisZeng/dsh-mineru/compare/v[Previous]...v[Current]
 ```
 
 ## Repository assets
 
-- `docs/assets/` holds the README banner and settings screenshot. They are not packed into the npm package.
-- [screenshots.json](screenshots.json) lists the README images used by the awesome-dsh-plugin listing. Keep it in sync when README images change; it is not clutter.
+- `docs/assets/` holds the README settings screenshot. It is not packed into the npm package.
 - `assets/icon.svg` and `locale/{en,zh}.json` (`meta.title`, `meta.description`) are the display metadata shown on the DSH Plugins page and in market indexes; they are packed.

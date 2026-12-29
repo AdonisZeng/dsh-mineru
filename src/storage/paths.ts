@@ -29,7 +29,7 @@ export function defaultStorageRoot(): string {
       : configured.startsWith('~/') || configured.startsWith('~\\')
         ? resolve(join(homedir(), configured.slice(2)))
         : resolve(configured)
-  return join(dshHome, 'cache', 'pdf-mineru')
+  return join(dshHome, 'cache', 'dsh-mineru')
 }
 
 export class StoragePaths {

@@ -108,7 +108,7 @@ worker 的加固：快照硬上限 200 MiB（同时受更小的配置上限约�
 ## 存储
 
 ```text
-<storageRoot>/                       默认 $DSH_HOME/cache/pdf-mineru
+<storageRoot>/                       默认 $DSH_HOME/cache/dsh-mineru
   results/sha256/<prefix>/<cache-key>/
     manifest.json
     files/<file-id>/                 full.md、content_list.json、layout.json、images/；model.json 仅在 Provider 提供 model-output 时存在（官方云与 3.x；4.1+ Tasks 不含此项）
@@ -163,7 +163,7 @@ worker 的加固：快照硬上限 200 MiB（同时受更小的配置上限约�
 
 **RPC**：只在同时注入 `connection` 和 `webServer` 时注册，headless 宿主仍有两个工具。处理函数第一步检查 `peer.principal.kind === 'owner'`，否则对任何端点（包括未知端点）都返回 `mineru/forbidden`，不读取 payload、不调用依赖；之后才按端点表分发。`loopback-rpc.ts` 只为本插件的路由包装一层 Host 校验（仅接受裸的 `localhost`、`127.x.x.x`、`[::1]` 加端口），认证、Origin 检查、消息封装和取消仍由原生 Connection 负责；回环 Host 校验不能替代 owner 授权，两者都需要。维护端点之外没有任意路径读取，维护也从不作为模型工具开放。
 
-**客户端**：设置页注册到 `plugins.bundle.config` 插槽，key 为包名 `dsh-pdf-mineru`，使用插件管理器公开的 slot 契约，不注册全局 `settings.section`，不依赖可选的通用 `form`。密钥通过 `remote.credentials` 写入 DSH 凭据服务，从不进入配置草稿。
+**客户端**：设置页注册到 `plugins.bundle.config` 插槽，key 为包名 `dsh-mineru`，使用插件管理器公开的 slot 契约，不注册全局 `settings.section`，不依赖可选的通用 `form`。密钥通过 `remote.credentials` 写入 DSH 凭据服务，从不进入配置草稿。
 
 ## 后台任务
 

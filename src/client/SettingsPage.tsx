@@ -17,7 +17,7 @@ export interface MineruSettingsInjected {
 }
 
 export type SettingsPageProps = PropsRuntime<'plugins.bundle.config'> &
-  PropsLocale<'dsh-pdf-mineru'> &
+  PropsLocale<'dsh-mineru'> &
   MineruSettingsInjected
 
 type TabKey = 'connection' | 'storage'
@@ -28,7 +28,7 @@ export function SettingsPage({ rpc, credentials, t }: SettingsPageProps): ReactN
 
   if (settings.load.kind === 'failed') {
     return (
-      <div className={css.page} data-plugin-detail="dsh-pdf-mineru">
+      <div className={css.page} data-plugin-detail="dsh-mineru">
         <div className={css.notice} role="alert">
           <p className={css.noticeText}>{t('page.loadFailed', { message: settings.load.message })}</p>
           <Button variant="outline" size="sm" onClick={() => { void settings.reload() }}>{t('action.retry')}</Button>
@@ -39,7 +39,7 @@ export function SettingsPage({ rpc, credentials, t }: SettingsPageProps): ReactN
   // A reload keeps the current page mounted; only the first load shows a placeholder.
   if (settings.state === null || settings.provider === undefined) {
     return (
-      <div className={css.page} data-plugin-detail="dsh-pdf-mineru">
+      <div className={css.page} data-plugin-detail="dsh-mineru">
         <p className={css.noticeText} role="status">{t('page.loading')}</p>
       </div>
     )
@@ -51,7 +51,7 @@ export function SettingsPage({ rpc, credentials, t }: SettingsPageProps): ReactN
   ]
   return (
     <SettingsContext.Provider value={{ settings: settings as ReadySettings, rpc, t }}>
-      <div className={css.page} data-plugin-detail="dsh-pdf-mineru">
+      <div className={css.page} data-plugin-detail="dsh-mineru">
         <SegmentedTabs items={tabs} value={tab} onChange={setTab} label={t('page.tabs')} />
         {/* Both panels stay mounted so per-tab view state survives switching; drafts live in the controller. */}
         <div id="mineru-panel-connection" role="tabpanel" aria-labelledby="mineru-tab-connection" className={css.panel} hidden={tab !== 'connection'}>

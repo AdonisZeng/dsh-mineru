@@ -47,7 +47,7 @@ it('reads the published internal/config transformation instead of otherwise vali
   const host = await loaderFixture({ provide: ctx => {
     ctx.on('internal/config', (fiber, next) => {
       const config = next()
-      return fiber.runtime?.name === 'dsh-pdf-mineru' ? transform(config as MinerUConfig) : config
+      return fiber.runtime?.name === 'dsh-mineru' ? transform(config as MinerUConfig) : config
     })
   } })
   const fiber = host.entry.fiber!

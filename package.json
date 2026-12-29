@@ -1,5 +1,5 @@
 {
-  "name": "dsh-pdf-mineru",
+  "name": "dsh-mineru",
   "version": "0.2.9",
   "description": "Read PDFs in DeepSeek Harness with MinerU (official cloud or self-hosted): bounded evidence reading, background parsing jobs, and local page verification.",
   "keywords": [
@@ -13,24 +13,25 @@
     "table"
   ],
   "author": "Yurzi <yurzi@foxmail.com>",
+  "contributors": [
+    "AdonisZeng"
+  ],
   "license": "MIT",
   "icon": "assets/icon.svg",
   "type": "module",
+  "private": true,
   "packageManager": "pnpm@11.7.0",
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
     "dsh": ">=0.4.0-rc.1 <0.5.0-0"
   },
-  "publishConfig": {
-    "access": "public"
-  },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Yurzi/dsh-pdf-mineru.git"
+    "url": "git+https://github.com/AdonisZeng/dsh-mineru.git"
   },
-  "homepage": "https://github.com/Yurzi/dsh-pdf-mineru#readme",
+  "homepage": "https://github.com/AdonisZeng/dsh-mineru#readme",
   "bugs": {
-    "url": "https://github.com/Yurzi/dsh-pdf-mineru/issues"
+    "url": "https://github.com/AdonisZeng/dsh-mineru/issues"
   },
   "main": "./lib/index.js",
   "exports": {

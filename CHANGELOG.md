@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## Unreleased
+
+### Changed
+
+- Establish the community fork [AdonisZeng/dsh-mineru](https://github.com/AdonisZeng/dsh-mineru) under the original MIT License; retain the upstream copyright notice and add the fork maintainer's copyright notice.
+- Rename the package, plugin bundle row, settings page namespace and key, RPC channel, log labels, default storage root and hostname override environment variable from `dsh-pdf-mineru` / `pdf-mineru` / `DSH_PDF_MINERU_HOSTNAME` to `dsh-mineru` / `DSH_MINERU_HOSTNAME`. Existing profile rows under `dsh-pdf-mineru`, cached results under `$DSH_HOME/cache/pdf-mineru`, and the old environment variable are not migrated automatically.
+- Mark the package `private` and switch README install and update instructions to source builds until a fork-owned npm package is published.
+
+### Removed
+
+- Remove the CC BY-NC-SA 4.0 banner artwork from the README and repository.
+- Remove the upstream npm publishing workflow; pushing a tag no longer publishes a package.
+
 ## 0.2.9
 
 ### Changed

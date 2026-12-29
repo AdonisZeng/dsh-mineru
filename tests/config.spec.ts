@@ -31,7 +31,7 @@ describe('MinerU config defaults', () => {
       id: 'mp_self_hosted_v1', type: 'self-hosted-v1', baseURL: 'http://localhost:8000',
       apiKeyEnv: 'MINERU_API_KEY', allowInsecureHttp: true, ocrMode: 'auto',
     })
-    expect(config.storage.storageRoot).toMatch(/[\\/]cache[\\/]pdf-mineru$/)
+    expect(config.storage.storageRoot).toMatch(/[\\/]cache[\\/]dsh-mineru$/)
     expect(parseConfig(config)).toEqual(config)
   })
 })

@@ -31,7 +31,7 @@ const executablePath = [process.env.DSH_E2E_CHROMIUM, '/usr/bin/chromium', '/usr
 const DESKTOP = { width: 1280, height: 900 }
 const MOBILE = { width: 390, height: 844 }
 /** The plugin's page inside the config section of its own bundle detail. */
-const PAGE = '[data-plugin-detail="dsh-pdf-mineru"] [data-plugin-config] [data-plugin-detail="dsh-pdf-mineru"]'
+const PAGE = '[data-plugin-detail="dsh-mineru"] [data-plugin-config] [data-plugin-detail="dsh-mineru"]'
 
 /** The page's own English text, with `{name}` placeholders filled in or matched loosely. */
 function text(key: MineruKey, params: Record<string, string | number> = {}): RegExp {
@@ -76,8 +76,8 @@ describe.skipIf(executablePath === undefined)('settings page in DSH Web', () => 
     tab.on('pageerror', (error) => { consoleErrors.push(error.message) })
     tab.on('response', (response) => {
       const { pathname } = new URL(response.url())
-      if (!pathname.startsWith('/dsh-pdf-mineru-api/')) return
-      const call = { endpoint: pathname.slice('/dsh-pdf-mineru-api/'.length), status: response.status() }
+      if (!pathname.startsWith('/dsh-mineru-api/')) return
+      const call = { endpoint: pathname.slice('/dsh-mineru-api/'.length), status: response.status() }
       void response.json().then(
         ({ result }: { result?: { ok?: boolean; error?: { code?: string } } }) => {
           rpcCalls.push({ ...call, ok: result?.ok, ...result?.error?.code === undefined ? {} : { code: result.error.code } })
@@ -157,7 +157,7 @@ describe.skipIf(executablePath === undefined)('settings page in DSH Web', () => 
   it('shows the localized title and icon, with settings in the bundle detail and not in global Settings', async () => {
     const settings = await openSettings(page)
     await expect.poll(() => settings.count()).toBe(1)
-    const detail = page.locator('[data-plugin-detail="dsh-pdf-mineru"]').filter({ has: page.locator('[data-plugin-config]') })
+    const detail = page.locator('[data-plugin-detail="dsh-mineru"]').filter({ has: page.locator('[data-plugin-config]') })
     await detail.getByRole('heading', { name: localeEn.meta.title, exact: true }).waitFor()
     const icon = await detail.locator('img').first().evaluate((image: HTMLImageElement) => ({ src: image.src, width: image.naturalWidth }))
     expect(icon.width).toBeGreaterThan(0)
@@ -169,7 +169,7 @@ describe.skipIf(executablePath === undefined)('settings page in DSH Web', () => 
     const global = page.getByRole('dialog', { name: 'Settings' })
     await global.getByRole('navigation').waitFor()
     expect(await global.getByText(/MinerU/).count()).toBe(0)
-    expect(await global.locator('[data-plugin-detail="dsh-pdf-mineru"]').count()).toBe(0)
+    expect(await global.locator('[data-plugin-detail="dsh-mineru"]').count()).toBe(0)
     await page.keyboard.press('Escape')
     await global.waitFor({ state: 'hidden' })
   })

@@ -44,7 +44,7 @@ export interface MinerUStructuredLogger {
 export function createStructuredDiagnosticSink(logger: MinerUStructuredLogger): MinerUDiagnosticSink {
   return event => {
     try {
-      logger[event.level]('dsh-pdf-mineru', event)
+      logger[event.level]('dsh-mineru', event)
     } catch {
       // Structured logging is observational and must never affect parsing.
     }

@@ -1,4 +1,4 @@
-export const name = 'dsh-pdf-mineru'
+export const name = 'dsh-mineru'
 export const inject = ['tools', 'jobs', 'settings', 'workingDirectory']
 export { Config } from './config/schema.js'
 export { apply } from './plugin/lifecycle.js'

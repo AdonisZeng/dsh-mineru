@@ -63,7 +63,7 @@ describe('bundle configuration registration', () => {
     const removePage = install()
     const entries = f.core.entriesOfSlot(name)
     expect(entries).toHaveLength(1)
-    expect(entries[0]!.options).toMatchObject({ key: 'dsh-pdf-mineru' })
+    expect(entries[0]!.options).toMatchObject({ key: 'dsh-mineru' })
     expect(entries[0]!.options.id).toBeUndefined()
     expect(entries[0]!.options.label).toBeUndefined()
     expect(entries[0]!.component).toBe(SettingsPage)

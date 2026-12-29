@@ -1,16 +1,12 @@
 <div align="center">
 
-<img src="./docs/assets/deepseek-mineru-banner.webp" width="100%" alt="DeepSeek 娘与 MinerU 文档解析插件横幅">
-
-# dsh-pdf-mineru
+# dsh-mineru
 
 **用 MinerU 解析 PDF，让 DeepSeek Harness 里的 Agent 按证据阅读文档**
 
 支持 MinerU 官方云（v4）、自部署 MinerU 4.1+（Tasks API）和 3.x（旧版任务 API）。Agent 可以分段读取正文、公式、表格和插图，长文档在后台解析，关键内容可在本地回看原页核对。
 
 <p>
-  <a href="https://awesome-dsh-plugin.com"><img src="https://awesome-dsh-plugin.com/badge.svg" alt="Awesome DSH Plugin"></a>
-  <a href="https://www.npmjs.com/package/dsh-pdf-mineru"><img src="https://img.shields.io/npm/v/dsh-pdf-mineru?style=flat-square&amp;label=npm&amp;color=CB3837" alt="npm version"></a>
   <a href="./package.json"><img src="https://img.shields.io/badge/Node.js-%5E24.22.3%20%7C%7C%20%3E%3D26.13.1-339933?style=flat-square&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js ^24.22.3 || >=26.13.1"></a>
   <a href="./package.json"><img src="https://img.shields.io/badge/DSH-%3E%3D0.4.0--rc.1%20%3C0.5.0--0-111827?style=flat-square" alt="DSH >=0.4.0-rc.1 <0.5.0-0"></a>
   <img src="https://img.shields.io/badge/MinerU-Official%20v4%20%7C%20Self--hosted%204.1%2B%20Tasks%20%7C%203.x%20legacy-2563EB?style=flat-square" alt="MinerU Official v4, Self-hosted 4.1+ Tasks, 3.x legacy">
@@ -20,6 +16,8 @@
 [核心亮点](#核心亮点) · [快速开始](#快速开始) · [模型工具](#模型工具一览) · [原页核对](#原页核对的依赖) · [常见问题](#常见问题) · [文档](#文档)
 
 </div>
+
+> **社区分支**：本项目基于 [Yurzi/dsh-pdf-mineru](https://github.com/Yurzi/dsh-pdf-mineru) 继续开发，由 [AdonisZeng](https://github.com/AdonisZeng) 维护，原始代码采用 MIT License。当前尚未发布到 npm，请按下方「从源码安装」使用。
 
 ## 核心亮点
 
@@ -37,36 +35,39 @@
 - Node.js `^24.22.3 || >=26.13.1`。
 - 设置页需要 DSH Web；没有 Web 服务的宿主仍可使用两个模型工具，配置直接写在 profile 中。
 
-### 安装
+### 从源码安装
+
+本仓库目前不发布 npm 包。仓库不提交构建产物，先在源码目录执行：
 
 ```sh
-dsh plugin --profile web add dsh-pdf-mineru
+pnpm install
+pnpm run build
 ```
 
-本地开发时可以安装源码目录。仓库不提交构建产物，安装前先在源码目录执行 `pnpm install && pnpm run build`：
+然后安装源码目录：
 
 ```sh
-dsh plugin --profile web add link:/absolute/path/to/dsh-pdf-mineru
+dsh plugin --profile web add link:/absolute/path/to/dsh-mineru
 ```
 
-### 升级
+### 更新
 
-- Web：在 **Plugins / 插件** 页面找到 dsh-pdf-mineru，点击 **更新**。
-- CLI：先移除再安装：
+拉取本仓库最新源码后重新构建并重启 DSH：
 
-  ```sh
-  dsh plugin --profile web remove dsh-pdf-mineru
-  dsh plugin --profile web add dsh-pdf-mineru
-  ```
+```sh
+git pull
+pnpm install
+pnpm run build
+```
 
-如果新版本要求更高的 DSH，请先升级宿主。旧版配置会在读取时自动转换，在设置页点击保存后才写回。多个进程共享同一缓存目录时，请先停止全部进程再升级，详见[配置与运维指南](docs/configuration.md#多进程共享-storageroot)。
+如果新版本要求更高的 DSH，请先升级宿主。旧版配置会在读取时自动转换，在设置页点击保存后才写回。多个进程共享同一缓存目录时，请先停止全部进程再更新，详见[配置与运维指南](docs/configuration.md#多进程共享-storageroot)。
 
 ### 选择 Provider
 
-打开 **Plugins / 插件 → dsh-pdf-mineru**，在「服务与解析」标签选择服务类型。修改先进入草稿，点击 **保存** 才生效；**测试连接** 使用草稿中的地址等设置，但只使用已保存的 API Key。
+打开 **Plugins / 插件 → dsh-mineru**，在「服务与解析」标签选择服务类型。修改先进入草稿，点击 **保存** 才生效；**测试连接** 使用草稿中的地址等设置，但只使用已保存的 API Key。
 
 <p align="center">
-  <img src="./docs/assets/mineru-settings-preview.webp" width="780" alt="MinerU 设置页（Plugins → dsh-pdf-mineru）">
+  <img src="./docs/assets/mineru-settings-preview.webp" width="780" alt="MinerU 设置页（Plugins → dsh-mineru）">
 </p>
 
 **A. MinerU 官方云（免部署）**
@@ -143,7 +144,7 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-pdf-mineru
 <details>
 <summary><strong>解析结果存在哪里？怎么清理？</strong></summary>
 
-默认在 `$DSH_HOME/cache/pdf-mineru/`。在设置页「存储」标签中可以查看统计、校验完整性和清除缓存；清除前会先显示预览，确认后才删除。有读取或解析正在进行时，清理会被拒绝。详见[存储与维护](docs/configuration.md#存储缓存与维护)。
+默认在 `$DSH_HOME/cache/dsh-mineru/`。在设置页「存储」标签中可以查看统计、校验完整性和清除缓存；清除前会先显示预览，确认后才删除。有读取或解析正在进行时，清理会被拒绝。详见[存储与维护](docs/configuration.md#存储缓存与维护)。
 </details>
 
 <details>
@@ -174,9 +175,8 @@ dsh plugin --profile web add link:/absolute/path/to/dsh-pdf-mineru
 
 ## 许可证与致谢
 
-- 本项目基于 [MIT License](./LICENSE) 开源。
+- 本项目基于 [MIT License](./LICENSE) 开源；原始代码版权归 Yurzi 所有，社区分支的修改版权归 AdonisZeng 所有。
+- 本项目是 [Yurzi/dsh-pdf-mineru](https://github.com/Yurzi/dsh-pdf-mineru) 的社区分支，感谢原作者的设计与实现。
 - 感谢 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 提供的插件体系。
 - 感谢 [OpenDataLab MinerU](https://github.com/opendatalab/MinerU) 提供的文档解析能力。
 - 感谢 [Huanlin/dsh-plugin-mineru](https://github.com/HuanLinOTO/dsh-plugin-mineru) 带来的早期设计灵感。
-- 本插件已被 [Awesome DeepSeek Harness Plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 社区精选列表收录（[收录详情页](https://awesome-dsh-plugin.com/p/Yurzi/dsh-pdf-mineru)）。
-- Banner 图像中的 DeepSeek 鲸鱼娘形象由上善无形原创角色与 ZipZipPipe 二创设计衍生，遵循 [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可。

@@ -165,7 +165,7 @@ export async function readProtocolFence(path: string): Promise<string | undefine
 }
 
 export function currentHostname(options?: HostIdentityOptions): string {
-  const override = options?.hostname?.() ?? process.env.DSH_PDF_MINERU_HOSTNAME?.trim()
+  const override = options?.hostname?.() ?? process.env.DSH_MINERU_HOSTNAME?.trim()
   return (override && override !== '' ? override : osHostname())
 }
 

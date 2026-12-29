@@ -109,7 +109,7 @@ export function mapRpcError(err: unknown): { code: string; message: string } {
 }
 
 export function registerRpc(ctx: Context, deps: MineruRpcDeps): () => void | Promise<void> {
-  ctx.logger?.info('dsh-pdf-mineru: registering RPC channel /dsh-pdf-mineru-api')
+  ctx.logger?.info('dsh-mineru: registering RPC channel /dsh-mineru-api')
   const handlers: Record<RpcEndpoint, (payload: Record<string, unknown>, signal: AbortSignal) => Promise<RpcResult<unknown>>> = {
     [RPC_ENDPOINTS.configGet]: async (_payload, _signal) => {
       return ok(deps.settings.current())
@@ -130,7 +130,7 @@ export function registerRpc(ctx: Context, deps: MineruRpcDeps): () => void | Pro
     },
     [RPC_ENDPOINTS.storageStats]: async (_payload, signal) => {
       const report = await deps.maintenance.getStatistics(signal)
-      ctx.logger?.info('dsh-pdf-mineru', { phase: 'maintenance', operation: 'stats' })
+      ctx.logger?.info('dsh-mineru', { phase: 'maintenance', operation: 'stats' })
       return ok(report)
     },
     [RPC_ENDPOINTS.storageIntegrityScan]: async (p, signal) => {
@@ -144,7 +144,7 @@ export function registerRpc(ctx: Context, deps: MineruRpcDeps): () => void | Pro
         isolateInvalid,
         signal,
       })
-      ctx.logger?.info('dsh-pdf-mineru', {
+      ctx.logger?.info('dsh-mineru', {
         phase: 'maintenance', operation: isolateInvalid ? 'integrity-isolate' : 'integrity-scan',
         scanned: report.scan.scanned, quarantined: report.quarantinedCount,
       })
@@ -164,7 +164,7 @@ export function registerRpc(ctx: Context, deps: MineruRpcDeps): () => void | Pro
       const report = await deps.maintenance.cleanupQuarantine({
         entryIds: p.entry_ids as string[], dryRun, signal,
       })
-      ctx.logger?.info('dsh-pdf-mineru', {
+      ctx.logger?.info('dsh-mineru', {
         phase: 'maintenance', operation: dryRun ? 'quarantine-cleanup-preview' : 'quarantine-cleanup',
         requested: report.requestedCount, deleted: report.deletedCount, bytes: report.deletedBytes,
       })
@@ -185,7 +185,7 @@ export function registerRpc(ctx: Context, deps: MineruRpcDeps): () => void | Pro
         ...(typeof p.confirmation_token === 'string' ? { confirmationToken: p.confirmation_token } : {}),
         signal,
       })
-      ctx.logger?.info('dsh-pdf-mineru', {
+      ctx.logger?.info('dsh-mineru', {
         phase: 'maintenance', operation: dryRun ? 'cache-clear-preview' : 'cache-clear',
         eligible: report.eligible, planned: report.plannedCount,
         deleted: report.deletedCount, bytes: report.deletedBytes,

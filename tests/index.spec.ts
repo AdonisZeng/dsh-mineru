@@ -87,7 +87,7 @@ function fakeContext(config: MinerUConfig) {
 
 describe('plugin composition lifecycle', () => {
   it('declares its package identity and required services', () => {
-    expect(name).toBe('dsh-pdf-mineru')
+    expect(name).toBe('dsh-mineru')
     expect(inject).toEqual(expect.arrayContaining(['tools', 'jobs', 'settings', 'workingDirectory']))
   })
 

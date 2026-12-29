@@ -1,4 +1,4 @@
-export const NS = 'dsh-pdf-mineru'
+export const NS = 'dsh-mineru'
 
 export const en = {
   'page.loading': "Loading settings…",

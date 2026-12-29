@@ -34,11 +34,11 @@ export async function apply(ctx: Context, _entryConfig: unknown = {}): Promise<(
 
   // Cordis invalidates the fiber before it awaits cleanup. Abort startup work
   // synchronously so an in-flight initialization never resumes into ctx APIs.
-  ctx.effect(() => () => startup.abort(), 'dsh-pdf-mineru startup cancellation')
+  ctx.effect(() => () => startup.abort(), 'dsh-mineru startup cancellation')
 
   const settings = ctx.get('settings')
   if (settings === undefined) throw new Error('settings service is unavailable')
-  ctx.effect(() => settings.configure({ auto: false }, ctx.fiber), 'dsh-pdf-mineru settings presentation')
+  ctx.effect(() => settings.configure({ auto: false }, ctx.fiber), 'dsh-mineru settings presentation')
   const persistence = createSettingsPersistence(ctx, settings, runtimeConfig, { storage: initialConfig.storage, limits: { ...initialConfig.limits } })
 
   const paths = new StoragePaths(initialConfig.storage.storageRoot)
@@ -95,7 +95,7 @@ export async function apply(ctx: Context, _entryConfig: unknown = {}): Promise<(
       })()
       return disposing
     }
-    ctx.effect(() => async () => { await dispose() }, 'dsh-pdf-mineru lifecycle')
+    ctx.effect(() => async () => { await dispose() }, 'dsh-mineru lifecycle')
     return dispose
   } catch (error) {
     await toolDisposer?.()

@@ -419,7 +419,7 @@ describe('scoped ProcessLock', () => {
     const { root } = await fixture()
     await writeV2Fence(root, 'old-wifi')
     await writeFile(join(root, 'counter'), '0')
-    const peers = Array.from({ length: 2 }, () => worker(root, 'loop', { DSH_PDF_MINERU_HOSTNAME: 'new-wifi' }))
+    const peers = Array.from({ length: 2 }, () => worker(root, 'loop', { DSH_MINERU_HOSTNAME: 'new-wifi' }))
     await Promise.all(peers.map(peer => peer.wait('ready')))
     peers.forEach(peer => peer.child.send('start'))
     await Promise.all(peers.map(peer => peer.wait('done')))

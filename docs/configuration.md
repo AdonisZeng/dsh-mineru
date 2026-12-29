@@ -4,7 +4,7 @@
 
 ## 设置页
 
-入口：**Plugins / 插件 → dsh-pdf-mineru**。设置页只在 DSH Web 中提供；没有 Web 服务的宿主仍可使用两个模型工具，配置直接写在 profile 中（见 [YAML 示例](#yaml-示例)）。
+入口：**Plugins / 插件 → dsh-mineru**。设置页只在 DSH Web 中提供；没有 Web 服务的宿主仍可使用两个模型工具，配置直接写在 profile 中（见 [YAML 示例](#yaml-示例)）。
 
 设置页分为两个标签：
 
@@ -77,7 +77,7 @@
 
 ## YAML 示例
 
-设置页保存的就是 profile 配置中 `id: dsh-pdf-mineru` 条目的 `config`，通常位于 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（`dsh web` 启动时 profile 为 `web`）。下面的片段是 `config` 的内容，未写出的字段使用默认值。
+设置页保存的就是 profile 配置中 `id: dsh-mineru` 条目的 `config`，通常位于 `$DSH_HOME/profiles/<profile>/cordis.patch.yml`（`dsh web` 启动时 profile 为 `web`）。下面的片段是 `config` 的内容，未写出的字段使用默认值。
 
 官方云：
 
@@ -135,7 +135,7 @@ defaults:
 
 ```yaml
 storage:
-  storageRoot: /absolute/path/to/pdf-mineru  # 默认 $DSH_HOME/cache/pdf-mineru
+  storageRoot: /absolute/path/to/dsh-mineru  # 默认 $DSH_HOME/cache/dsh-mineru
   cacheEnabled: true
 output:
   maxInlineChars: 12000   # 单次响应预算
@@ -161,7 +161,7 @@ limits:
 
 ### 缓存行为
 
-- 解析结果按源文件内容、解析配置和 Provider 兼容标识寻址，默认存放在 `$DSH_HOME/cache/pdf-mineru/`。
+- 解析结果按源文件内容、解析配置和 Provider 兼容标识寻址，默认存放在 `$DSH_HOME/cache/dsh-mineru/`。
 - `cacheEnabled: false` 只关闭解析前的缓存复用，结果仍会发布到缓存。它不是"不存储"，也不会覆盖已有结果。续读（cursor）始终只读已发布结果。
 - 同一进程内对同一文档的并发请求会合并为一次解析；不同进程仍可能各自提交，因此不保证跨进程只计费一次。
 - 没有自动按容量或时间淘汰结果。暂存区（staging）中的过期目录在插件启动时清理，保留时间由 `stagingTtlMs` 控制。

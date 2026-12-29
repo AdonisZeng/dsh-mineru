@@ -127,7 +127,7 @@ async function main() {
   if (source === undefined || !source.isFile()) { fail('the supplied PDF is not a regular file'); return }
   if (source.size <= 0) { fail('the supplied PDF is empty'); return }
 
-  const storageRoot = await mkdtemp(resolve(tmpdir(), 'dsh-pdf-mineru-smoke-'))
+  const storageRoot = await mkdtemp(resolve(tmpdir(), 'dsh-mineru-smoke-'))
   const definitions = []
   let dispose
   const controller = new AbortController()

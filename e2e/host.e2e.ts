@@ -39,7 +39,7 @@ describe('composition', () => {
   it('adds the plugin row with the first-boot defaults of cordis.patch.yml', () => {
     const [layer] = load(readFileSync(join(repo, 'cordis.patch.yml'), 'utf8')) as [{ insert: [{ config: unknown }] }]
     const row = pluginRow(e2e)
-    expect(row).toMatchObject({ name: 'dsh-pdf-mineru', config: { schemaVersion: 3 } })
+    expect(row).toMatchObject({ name: 'dsh-mineru', config: { schemaVersion: 3 } })
     expect(row.disabled).toBeUndefined()
     expect(row.config).toEqual(layer.insert[0].config)
   })
@@ -85,7 +85,7 @@ describe('host plane', () => {
     expect(host.ctx.tools.get('read_pdf')?.name).toBe('read_pdf')
     expect(host.ctx.tools.get('async_parse_pdf')?.name).toBe('async_parse_pdf')
     expect(host.ctx.tools.getAll().map(tool => tool.name)).toEqual(expect.arrayContaining(['read_pdf', 'async_parse_pdf']))
-    expect(host.ctx.settings.describe().map(row => row.ns)).toContain('dsh-pdf-mineru')
+    expect(host.ctx.settings.describe().map(row => row.ns)).toContain('dsh-mineru')
   })
 
   it('renders an original page through PDF.js and Canvas from the installed package', async () => {
