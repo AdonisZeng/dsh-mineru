@@ -7,6 +7,7 @@ import { formatSingleSummaryProse } from '../reader/prose.js'
 import { argumentRecord, parseDocumentSource, requireAgent, resolveSourcePath, type DocumentSource } from './common.js'
 import { asyncParseOutputSchema, asyncParseParameters } from './schemas.js'
 import type { BackgroundInvocation, ToolDependencies } from './index.js'
+import { pdfToolGuidance } from './guidance.js'
 
 declare module '@deepseek-ai/dsh-jobs' {
   interface JobKindMap {
@@ -23,7 +24,8 @@ export function parseAsyncArguments(args: unknown): DocumentSource {
 export function asyncParsePdfTool(ctx: Context, deps: ToolDependencies, invocations: Set<BackgroundInvocation>) {
   return defineTool({
     name: 'async_parse_pdf',
-    description: 'Submit PDF document parsing as a native background job and immediately return job_id. Fully parses the PDF to local cache; a structured summary (pages, outline, tables, images) is first delivered in a completion notice or by job_output. Collect with job_output only if the notice omits the result or asks you to collect it; a fully inlined summary may not be returned again. Use read_pdf for content and page evidence. A job_output wait released by user next-step input may return running without cancelling the parse.',
+    description: 'Use this to parse a long PDF in the background when the user provides or references one. Submit PDF document parsing as a native background job and immediately return job_id. Fully parses the PDF to local cache; a structured summary (pages, outline, tables, images) is first delivered in a completion notice or by job_output. Collect with job_output only if the notice omits the result or asks you to collect it; a fully inlined summary may not be returned again. Use read_pdf for content and page evidence. A job_output wait released by user next-step input may return running without cancelling the parse.',
+    guidance: pdfToolGuidance,
     parameters: asyncParseParameters,
     output: {
       schema: asyncParseOutputSchema,

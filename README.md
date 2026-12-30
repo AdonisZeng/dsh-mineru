@@ -40,7 +40,7 @@
 插件已发布到 npm registry，DSH 可以通过 npm 查询并安装后续更新：
 
 ```sh
-dsh plugin --profile web add @adoniszeng/dsh-mineru@0.3.2
+dsh plugin --profile web add @adoniszeng/dsh-mineru@0.3.3
 ```
 
 DSH Desktop 的 profile 名通常是 `desktop`，请按实际使用的 profile 替换 `--profile` 参数。
@@ -123,6 +123,8 @@ pnpm run build
 - “第 7 页那张表的数值看起来不对，对照原页核对一下。”
 
 相对路径按当前会话的工作目录解析；也可以直接引用会话里上传的 PDF 附件。
+
+引用或上传 PDF 时，Agent 会优先使用 `read_pdf` / `async_parse_pdf` 读取，无需在提示词里额外指定解析方式。
 
 ## 模型工具一览
 

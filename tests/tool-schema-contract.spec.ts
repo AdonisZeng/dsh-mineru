@@ -67,6 +67,17 @@ describe('compiled tool schemas', () => {
     }
   })
 
+  it('shares model guidance that routes PDFs to these tools', async () => {
+    const tools = await definitions()
+    const read = tools.get('read_pdf')!
+    const asyncParse = tools.get('async_parse_pdf')!
+    expect(read.guidance).toBeDefined()
+    expect(read.guidance).toEqual(asyncParse.guidance)
+    expect(read.guidance).toMatchObject({ section: 'tool:mineru', order: 'MCP_SERVERS' })
+    expect(read.description).toContain('whenever the user provides or references a PDF')
+    expect(asyncParse.description).toContain('when the user provides or references one')
+  })
+
   it('rejects a null input cursor at the schema boundary instead of restarting the read', async () => {
     const h = await toolHarness()
     await expect(h.read({ file_path: '/source.pdf', cursor: null })).rejects.toBeInstanceOf(ToolArgsError)

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## 0.3.3
+
+### Changed
+
+- Direct the model to read every user-provided or referenced PDF with `read_pdf` / `async_parse_pdf`; both tool descriptions now state that scope and a shared system-prompt guidance section (rendered only while the tools are available) keeps generic file tools, shell/Python extraction, Office tools and skills from being chosen first.
+
 ## 0.3.2
 
 ### Changed

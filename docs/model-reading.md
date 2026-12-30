@@ -1,8 +1,10 @@
 # PDF 阅读契约（read_pdf / async_parse_pdf）
 
-本文是两个模型工具行为的唯一说明，面向编写提示词、调用工具或审查输出的人。模型在运行时看到的是工具 schema 和描述，内容与本文一致。Provider 配置见[配置与运维指南](configuration.md)，实现约束见 [ARCHITECTURE](../ARCHITECTURE.md)。
+本文是两个模型工具行为的唯一说明，面向编写提示词、调用工具或审查输出的人。模型在运行时看到的是工具 schema、描述和这两个工具共享的系统提示词指引，内容与本文一致。Provider 配置见[配置与运维指南](configuration.md)，实现约束见 [ARCHITECTURE](../ARCHITECTURE.md)。
 
 ## 工作流
+
+只要用户提供或引用了 PDF（`@` 路径、附件、`attachment_id` 或某个 `.pdf` 文件），就用 `read_pdf`（长文档可先用 `async_parse_pdf`）读取。不要先用通用 `read`、shell/Python、`office`/`document_render` 或其他 skill 解析 PDF 内容；只有这两个工具明确报告无法读取时才回退。
 
 正常阅读都在 `read_pdf` 内完成，不需要先找缓存文件或执行 shell：定位 → 精读 → 续读 → 原页核对。下面的示例用 `file_path`，也都可以换成 `attachment_id`。
 
