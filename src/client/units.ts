@@ -1,8 +1,8 @@
-import { MAX_INLINE_IMAGE_BUDGET, MIN_INLINE_IMAGE_BUDGET, type MinerUConfig } from '../config/model.js'
+import { MAX_CHUNK_PAGES_PER_REQUEST, MAX_INLINE_IMAGE_BUDGET, MIN_INLINE_IMAGE_BUDGET, type MinerUConfig } from '../config/model.js'
 import { updateConfigSection } from './helpers.js'
 import type { MineruKey } from './locales.js'
 
-type NumericSection = 'polling' | 'retry' | 'output' | 'storage'
+type NumericSection = 'polling' | 'retry' | 'output' | 'storage' | 'chunking'
 
 type NumericKey<S extends NumericSection> = {
   [K in keyof MinerUConfig[S]]: MinerUConfig[S][K] extends number ? K : never
@@ -35,6 +35,7 @@ export const NUMBER_FIELDS = {
   maxChars: field({ id: 'mineru-max-chars', section: 'output', key: 'maxInlineChars', label: 'field.maxChars', unit: 'unit.chars', scale: 1, bounds: () => [1024, 1_000_000] }),
   maxImages: field({ id: 'mineru-max-images', section: 'output', key: 'maxInlineImages', label: 'field.maxImages', unit: 'unit.images', scale: 1, bounds: () => [MIN_INLINE_IMAGE_BUDGET, MAX_INLINE_IMAGE_BUDGET] }),
   stagingTtl: field({ id: 'mineru-staging-ttl', section: 'storage', key: 'stagingTtlMs', label: 'field.stagingTtl', hint: 'field.stagingTtl.hint', unit: 'unit.hours', scale: 3_600_000, bounds: positive }),
+  maxPagesPerRequest: field({ id: 'mineru-max-pages-per-request', section: 'chunking', key: 'maxPagesPerRequest', label: 'field.maxPagesPerRequest', hint: 'field.maxPagesPerRequest.hint', unit: 'unit.pages', scale: 1, bounds: () => [1, MAX_CHUNK_PAGES_PER_REQUEST] }),
 } as const
 
 export function readNumber(config: MinerUConfig, spec: NumberFieldSpec): number {

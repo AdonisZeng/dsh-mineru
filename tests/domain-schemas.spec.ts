@@ -72,6 +72,23 @@ const validResultManifest: MinerUResultManifest = {
 }
 
 describe('Domain Schemas Runtime Parsers', () => {
+  it('round-trips optional chunked manifest metadata and rejects malformed values without breaking old manifests', () => {
+    expect(parseMinerUResultManifest(validResultManifest)).toEqual(validResultManifest)
+    expect('pageCount' in parseMinerUResultManifest(validResultManifest)).toBe(false)
+
+    const enriched = {
+      ...validResultManifest,
+      pageCount: { total: 450, source: 'pdfjs' as const },
+      chunking: { chunkCount: 2, ranges: ['1-200', '201-450'] },
+    }
+    expect(parseMinerUResultManifest(enriched)).toEqual(enriched)
+    expect(() => parseMinerUResultManifest({ ...enriched, pageCount: { total: 0, source: 'pdfinfo' } })).toThrow()
+    expect(() => parseMinerUResultManifest({ ...enriched, pageCount: { total: 10, source: 'guess' } })).toThrow()
+    expect(() => parseMinerUResultManifest({ ...enriched, chunking: { chunkCount: 3, ranges: ['1-200'] } })).toThrow()
+    expect(() => parseMinerUResultManifest({ ...enriched, chunking: { chunkCount: 2, ranges: ['200-1', '201-450'] } })).toThrow()
+    expect(() => parseMinerUResultManifest({ ...enriched, unknownChunkField: 1 })).toThrow()
+  })
+
   describe('CanonicalParseRequest', () => {
     it('successfully parses a valid CanonicalParseRequest round-trip', () => {
       expect(parseCanonicalParseRequest(validCanonicalRequest)).toEqual(validCanonicalRequest)

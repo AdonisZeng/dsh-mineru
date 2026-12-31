@@ -18,6 +18,7 @@ loopback RPC -> settings persistence / ParseService.probe / StorageMaintenanceSe
 - storage imports no service or provider implementation; domain, config, contracts and source are leaves.
 - The client imports only `contracts/`, `config/model` and `domain/ids`.
 - Add Provider types through `PROVIDER_TYPES`/`PROVIDER_TRAITS`; do not branch on provider type in service or reader code.
+- Page-range chunk orchestration lives in `ParseService`, never in tools or providers. Chunk page-index mapping uses `PROVIDER_TRAITS.chunkPageIndexMode` (`subset` vs `source`) with range validation (drop unmappable `page_idx`, never guess). Local PDF page-count probing is injected via `ParseServiceOptions.probePdfPageCount` so `service` never imports `reader`; keep `pdfjs-worker.mjs` count-only mode free of rendering.
 
 ## Domain contracts
 
@@ -44,6 +45,7 @@ loopback RPC -> settings persistence / ParseService.probe / StorageMaintenanceSe
 ## Reader invariants
 
 - `complete` ends the selected parsed text, not OCR fidelity or visual coverage. Report page counts with their source; content-list counts are lower bounds.
+- `read_pdf` `pages` stays a post-parse physical-page filter, never an upstream `page_ranges` override. Chunked parses merge into one single-file manifest under the parent (`pages`-omitted) cache identity; `manifest.pageCount`/`manifest.chunking` stay optional manifest-v1 fields. Respect `chunking.cacheChunks` (`false` = staging temp only, cleaned on merge/abort; `true` = child chunk manifests in cache). `PAGE_LIMIT_EXCEEDED` guidance must state executable paths and never suggest `pages` bypasses upstream page caps.
 - Cursor-v3 continuation is cache-only and binds result/selection, exact projection and artifact digests, reader/index versions, offset and inline-image intent. Never start a Provider on a continuation miss. Omitted `inline_images` inherits intent; an explicit boolean overrides it.
 - Scope block diagnostics and formula hints to delivered blocks; document/selection notices appear initially. Keep parsing provenance separate from reader/index versions; mark budget-shortened metadata with `metadata_shortened`.
 - Preserve original `document_label`; the attachment ordinal (`figure`) is not a paper figure number. Budgets are defined once in [model-reading](docs/model-reading.md#预算); change them there and in code together.

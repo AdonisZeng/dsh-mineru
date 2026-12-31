@@ -100,7 +100,8 @@ function parseArguments() {
   return {
     snapshotPath: args[0],
     outputPath: args[1],
-    pageNumber: parsePositiveInteger(args[2], MAX_PAGE_COUNT),
+    mode: args[2] === 'count' ? 'count' : 'render',
+    pageNumber: args[2] === 'count' ? 0 : parsePositiveInteger(args[2], MAX_PAGE_COUNT),
     maxFileBytes: parsePositiveInteger(args[3]),
   }
 }
@@ -389,7 +390,7 @@ async function loadDocument(pdfjs, CanvasFactory, BinaryDataFactory, resourceSta
 }
 
 async function render() {
-  const { snapshotPath, outputPath, pageNumber, maxFileBytes } = parseArguments()
+  const { snapshotPath, outputPath, pageNumber, maxFileBytes, mode } = parseArguments()
   const { createCanvas, pdfjs, resourceDirs, resourceUrls } = await loadDependencies()
   const data = await readSnapshot(snapshotPath, maxFileBytes)
   const CanvasFactory = makeCanvasFactory(createCanvas)
@@ -407,6 +408,7 @@ async function render() {
       || pageNumber > pageCount) {
       fail(EXIT_INVALID_PDF)
     }
+    if (mode === 'count') return pageCount
 
     let page
     try { page = await document.getPage(pageNumber) } catch { fail(EXIT_INVALID_PDF) }

@@ -69,7 +69,7 @@
 | 参数 | 适用 | 说明 |
 | --- | --- | --- |
 | `file_path` / `attachment_id` | 全部 | 来源，二选一 |
-| `pages` | `read_pdf` | 物理页：`3`、`[1, 2, 5]` 或 `"1-3, 5"` |
+| `pages` | `read_pdf` | 对已解析结果按物理页筛选：`3`、`[1, 2, 5]` 或 `"1-3, 5"`（不是上游 page_range，不能绕过上游单次页数上限） |
 | `focus` | `read_pdf` | `all`（默认）、`text`、`table`、`image`、`toc`、`artifacts`，可传数组 |
 | `query` | `read_pdf` | 字面检索；与 `block_id` 互斥，不能与 `toc`、`artifacts` 组合 |
 | `block_id` | `read_pdf` | 原样使用此前返回的块 ID |
@@ -151,6 +151,12 @@
 
 渲染器的尺寸、时间和并发限制不是操作系统级沙箱。具体数值见 [ARCHITECTURE · 原页渲染](../ARCHITECTURE.md#原页渲染)。
 
+## 长 PDF 自动分段与页数超限
+
+- 当 `.pdf` 页数超过分段配置的单片上限（默认 200 页，见 [长 PDF 自动分段](configuration.md#长-pdf-自动分段)）且自动分段开启时，`ParseService` 自动按上游页范围参数分多次解析，再合并发布为**一份**单文件结果。父结果的缓存身份与未分段的整篇解析相同。
+- 合并结果里的页码、`summary.page_count`、物理页筛选、`block_id`、`query` 和 `cursor` 都按原 PDF 物理页使用；`summary.page_count_source` 为本地页数探测来源（`pdfinfo` 或 `pdfjs`）。首次响应会带一条 `CHUNKED_PARSE_MERGED` 文档级提示（`diagnostics` / `warnings`），提醒分片交界处可能断开跨页段落或表格。如果上游返回的页码索引无法映射到本片请求范围内，插件会省略该块的 `page_idx` 而不猜测写错页码；这些缺少页坐标的块在按 `pages` 筛选时会给出 `[SELECTION_UNAVAILABLE]`，按不带筛选读取或用 `block_id` 仍可访问。
+- `read_pdf` 的 `pages` **不是**解析页码范围参数：只传 `pages` 并不会让上游少解析页数。
+
 ## 错误与恢复
 
 | 情况 | 做法 |
@@ -163,6 +169,7 @@
 | `CACHE_CORRUPT` | 已发布结果损坏；需要在设置页做维护，插件不会自动覆盖 |
 | `POLL_TIMEOUT` | 同步等待超时，解析仍在进行；用相同参数重试即可加入同一次解析，或改用 `async_parse_pdf` |
 | `UNSUPPORTED_OPTION` | 当前环境缺少所需能力（附件路径、图像能力、渲染后端等）；按消息提示改用其他方式 |
+| `PAGE_LIMIT_EXCEEDED` | 上游单次页数超限且未能自动分段（官方云 `providerCode` 为 `-60006`）。PDF 检查 `chunking.enabled` 并调小 `maxPagesPerRequest`；急需看某几页 PDF 可用 `view: "page"` 本地看原页（不上传、不解析）。确属插件无法自动分段时，按报错提示在外部把文档拆成每份不超过上限的小 PDF，再分别把 `file_path` 传给 `read_pdf` / `async_parse_pdf`（这属于工具明确报告无法读取整个文件后的允许回退；不要用 `pages` 试图绕过） |
 
 续读只读取已发布的结果，即使关闭了缓存复用也一样。解析结果本身有误时，重新读取不能恢复真值；先核对原页，再决定是否调整解析配置。没有强制重新解析或覆盖旧结果的工具参数。
 

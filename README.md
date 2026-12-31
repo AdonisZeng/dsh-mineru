@@ -24,6 +24,7 @@
 - **按证据阅读**：目录、字面检索、稳定块 ID 和物理页码帮助 Agent 定位内容；公式、数值和图表可以回看原页核对，不假设 OCR 无误。
 - **三种 Provider 显式切换**：官方云免部署；自部署服务让文档留在内网。三种协议共用同一套工具参数。
 - **后台解析长文档**：几十到几百页的文档可提交为 DSH 原生后台任务，解析期间不阻塞对话，完成后由 DSH 通知。
+- **长 PDF 自动分段合并**：超过上游单次页数上限的 PDF 自动按页码范围分段解析并合并成一份结果，页码保持原书页序；三个 Provider 均支持。设置项见[长 PDF 自动分段](docs/configuration.md#长-pdf-自动分段)。
 - **内容寻址缓存**：按文件内容和解析配置复用已发布结果，同一份文档不重复上传解析。
 - **Web 设置页**：在 Plugins 页面配置 Provider、测试连接、管理缓存；修改需显式保存，破坏性操作先预览再确认。
 
@@ -40,7 +41,7 @@
 插件已发布到 npm registry，DSH 可以通过 npm 查询并安装后续更新：
 
 ```sh
-dsh plugin --profile web add @adoniszeng/dsh-mineru@0.3.3
+dsh plugin --profile web add @adoniszeng/dsh-mineru@0.4.0
 ```
 
 DSH Desktop 的 profile 名通常是 `desktop`，请按实际使用的 profile 替换 `--profile` 参数。
@@ -175,6 +176,12 @@ pnpm run build
 <summary><strong>后台任务可以取消吗？</strong></summary>
 
 可以，用 DSH 的通用任务工具（如 `job_kill`）。取消只结束这一次等待；如果别的调用也在等待同一份文档的解析，那次解析会继续完成。
+</details>
+
+<details>
+<summary><strong>PDF 超过 200 页报页数超限怎么办？</strong></summary>
+
+默认情况下 PDF 会自动分段解析再合并，直接用 `async_parse_pdf`（后台）或 `read_pdf` 读取即可。若仍返回 `PAGE_LIMIT_EXCEEDED`（例如非 PDF 的 Word/PPT、本地页数读不出，或手动关掉了自动分段），按错误消息操作即可：调整分段开关/每段页数、用 `view: "page"` 直接看某几页原页，或在外部拆成若干小 PDF 后分别传 `file_path`。详见[长 PDF 自动分段](docs/configuration.md#长-pdf-自动分段)。
 </details>
 
 <details>

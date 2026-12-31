@@ -84,6 +84,13 @@ export class ReaderService {
         try {
           const synopsis = synopsisSummary(await loadContentList(contentList, MAX_SYNOPSIS_CONTENT_LIST_BYTES, signal))
           summary = synopsis.summary
+          if (summary !== undefined && published.manifest.pageCount !== undefined) {
+            summary = {
+              ...summary,
+              page_count: published.manifest.pageCount.total,
+              page_count_source: published.manifest.pageCount.source,
+            }
+          }
           if (synopsis.shortened) warnings.push('Outline shortened for the parse summary; use read_pdf to inspect the complete outline.')
         } catch {
           signal.throwIfAborted()
@@ -133,6 +140,13 @@ async function projectContent(
   const { toc: outline, ...rest } = summary ?? {}
   const counts: { -readonly [Key in keyof DocumentSummary]: DocumentSummary[Key] } = rest
   const notices: ReaderNotice[] = []
+  if (manifest.chunking !== undefined) {
+    notices.push(notice(
+      'CHUNKED_PARSE_MERGED',
+      'document',
+      `Parsed in ${String(manifest.chunking.chunkCount)} page-range chunks and merged with original page numbers. Cross-page paragraphs or tables at chunk boundaries may be split; verify boundaries with page view if needed.`,
+    ))
+  }
   let physicalPageCount: number | undefined
   try { physicalPageCount = await loadLayoutPageCount(document.artifacts.find(artifact => artifact.kind === 'layout'), signal) }
   catch { signal.throwIfAborted(); notices.push(notice('PAGE_COUNT_UNAVAILABLE', 'document', 'Layout page metadata could not be read reliably; use original page view to verify physical bounds.')) }
@@ -140,8 +154,17 @@ async function projectContent(
     notices.push(notice('PAGE_MAPPING_CONFLICT', 'document', 'Content blocks exceed layout page metadata; physical bounds are not reliable.'))
     physicalPageCount = undefined
   }
-  if (physicalPageCount !== undefined) counts.page_count = physicalPageCount
-  if (counts.page_count !== undefined) counts.page_count_source = physicalPageCount === undefined ? 'content-list-lower-bound' : 'layout'
+  if (manifest.pageCount !== undefined) {
+    if (physicalPageCount !== undefined && physicalPageCount !== manifest.pageCount.total) {
+      notices.push(notice('PAGE_COUNT_CONFLICT', 'document', 'Layout page metadata disagrees with locally verified physical page count; using the locally verified page count.'))
+    }
+    physicalPageCount = manifest.pageCount.total
+    counts.page_count = physicalPageCount
+    counts.page_count_source = manifest.pageCount.source
+  } else {
+    if (physicalPageCount !== undefined) counts.page_count = physicalPageCount
+    if (counts.page_count !== undefined) counts.page_count_source = physicalPageCount === undefined ? 'content-list-lower-bound' : 'layout'
+  }
   const scope = scopePages(selection.pages, blocks, focus, summary?.page_count, physicalPageCount, notices)
   const artifactList = artifactsRequested ? [document.markdown, ...document.artifacts] : []
   const warningsOf = (): string[] => notices.map(item => item.warning)

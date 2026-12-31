@@ -23,6 +23,16 @@ export interface ResultProducer {
   readonly compatibilityKey: string
 }
 
+export interface ResultPageCount {
+  readonly total: number
+  readonly source: 'pdfinfo' | 'pdfjs'
+}
+
+export interface ResultChunking {
+  readonly chunkCount: number
+  readonly ranges: readonly string[]
+}
+
 /** A published manifest is one immutable source-file result. */
 export interface MinerUResultManifest {
   readonly schemaVersion: typeof MINERU_RESULT_MANIFEST_SCHEMA_VERSION
@@ -33,4 +43,8 @@ export interface MinerUResultManifest {
   readonly producer: ResultProducer
   readonly files: readonly [ParsedDocumentManifest]
   readonly createdAt: number
+  /** Locally verified physical page count (present on merged chunked results). */
+  readonly pageCount?: ResultPageCount
+  /** Present only when this immutable result was assembled from multiple page-range chunks. */
+  readonly chunking?: ResultChunking
 }

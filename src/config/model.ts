@@ -66,12 +66,17 @@ export interface ProviderTraits {
    * include ModelJson (`model_output.json` was removed from the public API).
    */
   readonly includesModelOutput: boolean
+  /**
+   * Page index coordinate system of artifacts returned for a ranged request (`semantics.pages`):
+   * `subset` renumbers requested pages from 0; `source` preserves original 0-based source page indices.
+   */
+  readonly chunkPageIndexMode: 'subset' | 'source'
 }
 
 export const PROVIDER_TRAITS: { readonly [T in MinerUProviderId]: ProviderTraits } = {
-  'self-hosted-v1': { requiresCredential: false, selectsModel: false, includesModelOutput: false },
-  'self-hosted-legacy-v2': { requiresCredential: false, selectsModel: true, includesModelOutput: true },
-  'official-v4': { requiresCredential: true, selectsModel: true, includesModelOutput: true },
+  'self-hosted-v1': { requiresCredential: false, selectsModel: false, includesModelOutput: false, chunkPageIndexMode: 'source' },
+  'self-hosted-legacy-v2': { requiresCredential: false, selectsModel: true, includesModelOutput: true, chunkPageIndexMode: 'subset' },
+  'official-v4': { requiresCredential: true, selectsModel: true, includesModelOutput: true, chunkPageIndexMode: 'subset' },
 }
 
 export interface StorageConfig {
@@ -114,6 +119,17 @@ export interface SecurityLimits {
   readonly maxZipCompressionRatio: number
 }
 
+export const MAX_CHUNK_PAGES_PER_REQUEST = 10_000 as const
+
+export interface ChunkingConfig {
+  /** Automatically split over-limit PDF parses by upstream page ranges and merge the results. */
+  readonly enabled: boolean
+  /** Maximum number of pages requested in one upstream parse chunk. */
+  readonly maxPagesPerRequest: number
+  /** Publish and reuse per-chunk cache results; false keeps chunks only in parent staging temp files until merged. */
+  readonly cacheChunks: boolean
+}
+
 export interface MinerUConfig {
   readonly schemaVersion: typeof MINERU_CONFIG_SCHEMA_VERSION
   readonly activeProvider: ProviderConfigId
@@ -124,6 +140,7 @@ export interface MinerUConfig {
   readonly retry: RetryConfig
   readonly output: OutputConfig
   readonly limits: SecurityLimits
+  readonly chunking: ChunkingConfig
 }
 
 const PROVIDER_DEFAULTS: { readonly [T in MinerUProviderId]: () => ProviderConfigOf<T> } = {
@@ -187,6 +204,12 @@ export const DEFAULT_RETRY_CONFIG: RetryConfig = {
 export const DEFAULT_OUTPUT_CONFIG: OutputConfig = {
   maxInlineChars: 12000,
   maxInlineImages: 6,
+}
+
+export const DEFAULT_CHUNKING_CONFIG: ChunkingConfig = {
+  enabled: true,
+  maxPagesPerRequest: 200,
+  cacheChunks: false,
 }
 
 export const DEFAULT_SECURITY_LIMITS: SecurityLimits = {

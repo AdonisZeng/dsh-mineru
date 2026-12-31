@@ -202,6 +202,23 @@ describe.skipIf(executablePath === undefined)('settings page in DSH Web', () => 
     expect(effectiveConfig()).toEqual(initial)
   })
 
+  it('saves the chunking cache switch and per-request page cap, then restores defaults', async () => {
+    const settings = page.locator(PAGE)
+    const chunkingSection = settings.locator('[data-section=chunking]')
+    const cacheSwitch = chunkingSection.getByRole('switch', { name: en['field.chunkingCacheChunks'] })
+    await expect(cacheSwitch.getAttribute('aria-checked')).resolves.toBe('false')
+    await cacheSwitch.click()
+    await expect(cacheSwitch.getAttribute('aria-checked')).resolves.toBe('true')
+    await chunkingSection.locator('#mineru-max-pages-per-request').fill('150')
+    await save(settings)
+    expect(effectiveConfig().chunking).toEqual({ enabled: true, maxPagesPerRequest: 150, cacheChunks: true })
+
+    await cacheSwitch.click()
+    await chunkingSection.locator('#mineru-max-pages-per-request').fill('200')
+    await save(settings)
+    expect(effectiveConfig()).toEqual(initial)
+  })
+
   it('refuses a stale save after another tab saved, and reloads the other tab\'s value', async () => {
     const stale = page.locator(PAGE)
     const other = await openTab(new URL(server.url).origin)

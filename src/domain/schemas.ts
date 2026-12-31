@@ -34,6 +34,8 @@ import {
   type ParsedDocumentManifest,
   type ResultProducer,
   type MinerUResultManifest,
+  type ResultChunking,
+  type ResultPageCount,
 } from './result.js'
 import { normalizePageRanges } from './selection.js'
 
@@ -326,7 +328,7 @@ export function parseMinerUResultManifest(input: unknown): MinerUResultManifest 
   const obj = assertPlainObject(input, 'MinerUResultManifest')
   assertNoAdditionalProperties(
     obj,
-    ['schemaVersion', 'id', 'cacheKey', 'sourceSha256', 'request', 'producer', 'files', 'createdAt'],
+    ['schemaVersion', 'id', 'cacheKey', 'sourceSha256', 'request', 'producer', 'files', 'createdAt', 'pageCount', 'chunking'],
     'MinerUResultManifest',
   )
 
@@ -350,6 +352,36 @@ export function parseMinerUResultManifest(input: unknown): MinerUResultManifest 
 
   const createdAt = assertNonNegativeSafeInteger(obj['createdAt'], 'MinerUResultManifest.createdAt')
 
+  let pageCount: ResultPageCount | undefined
+  if (obj['pageCount'] !== undefined) {
+    const raw = assertPlainObject(obj['pageCount'], 'MinerUResultManifest.pageCount')
+    assertNoAdditionalProperties(raw, ['total', 'source'], 'MinerUResultManifest.pageCount')
+    const total = assertNonNegativeSafeInteger(raw['total'], 'MinerUResultManifest.pageCount.total')
+    if (total < 1 || total > 99_999) throw new TypeError('MinerUResultManifest.pageCount.total must be between 1 and 99999')
+    if (raw['source'] !== 'pdfinfo' && raw['source'] !== 'pdfjs') {
+      throw new TypeError('MinerUResultManifest.pageCount.source must be pdfinfo or pdfjs')
+    }
+    pageCount = { total, source: raw['source'] }
+  }
+
+  let chunking: ResultChunking | undefined
+  if (obj['chunking'] !== undefined) {
+    const raw = assertPlainObject(obj['chunking'], 'MinerUResultManifest.chunking')
+    assertNoAdditionalProperties(raw, ['chunkCount', 'ranges'], 'MinerUResultManifest.chunking')
+    const chunkCount = assertNonNegativeSafeInteger(raw['chunkCount'], 'MinerUResultManifest.chunking.chunkCount')
+    if (chunkCount < 2 || !Array.isArray(raw['ranges']) || raw['ranges'].length !== chunkCount) {
+      throw new TypeError('MinerUResultManifest.chunking requires chunkCount >= 2 matching canonical ranges')
+    }
+    const ranges = raw['ranges'].map(entry => {
+      const range = assertNonEmptyString(entry, 'MinerUResultManifest.chunking.ranges entry')
+      if (!PAGE_RANGES.test(range) || normalizePageRanges(range) !== range) {
+        throw new TypeError('MinerUResultManifest.chunking.ranges entry is not canonical: ' + range)
+      }
+      return range
+    })
+    chunking = { chunkCount, ranges }
+  }
+
   return {
     schemaVersion: MINERU_RESULT_MANIFEST_SCHEMA_VERSION,
     id,
@@ -359,5 +391,7 @@ export function parseMinerUResultManifest(input: unknown): MinerUResultManifest 
     producer,
     files,
     createdAt,
+    ...(pageCount === undefined ? {} : { pageCount }),
+    ...(chunking === undefined ? {} : { chunking }),
   }
 }

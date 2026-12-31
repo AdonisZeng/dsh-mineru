@@ -1,5 +1,6 @@
 import type { ClientConnectionRpc } from '@deepseek-ai/dsh-client-connection/client'
 import {
+  DEFAULT_CHUNKING_CONFIG,
   DEFAULT_OUTPUT_CONFIG,
   DEFAULT_PARSE_DEFAULTS,
   DEFAULT_POLLING_CONFIG,
@@ -110,7 +111,7 @@ export function toggleOfficialModel(config: MinerUConfig, model: MinerUModel): M
 }
 
 
-type Section = 'defaults' | 'polling' | 'retry' | 'output' | 'storage'
+type Section = 'defaults' | 'polling' | 'retry' | 'output' | 'storage' | 'chunking'
 
 export function updateConfigSection<K extends Section>(
   config: MinerUConfig,
@@ -132,6 +133,7 @@ export function resetConfigSection(config: MinerUConfig, section: Section | 'pro
     case 'polling': return { ...config, polling: { ...DEFAULT_POLLING_CONFIG } }
     case 'retry': return { ...config, retry: { ...DEFAULT_RETRY_CONFIG } }
     case 'output': return { ...config, output: { ...DEFAULT_OUTPUT_CONFIG } }
+    case 'chunking': return { ...config, chunking: { ...DEFAULT_CHUNKING_CONFIG } }
     case 'storage': return {
       ...config,
       storage: {

@@ -98,6 +98,8 @@ function officialBusinessError(code: number | string): { readonly code: MinerUEr
       return { code: 'UNSUPPORTED_OPTION', retryable: false }
     case '-60005':
       return { code: 'FILE_TOO_LARGE', retryable: false }
+    case '-60006':
+      return { code: 'PAGE_LIMIT_EXCEEDED', retryable: false }
     case '-60011':
       return { code: 'UPLOAD_FAILED', retryable: false }
     case '-60012':
@@ -118,7 +120,6 @@ function officialBusinessError(code: number | string): { readonly code: MinerUEr
     case '-60022':
       return { code: 'REMOTE_PARSE_FAILED', retryable: true }
     case '-60003':
-    case '-60006':
     case '-60008':
     case '-60014':
     case '-60015':
@@ -134,7 +135,38 @@ function officialBusinessFailure(code: number | string, message: string, traceId
   const providerCode = String(code)
   const details = { provider: 'official-v4' as const, providerCode, ...(traceId === undefined ? {} : { traceId }) }
   const mapped = officialBusinessError(code)
-  return new MinerUError(failure(mapped.code, message, mapped.retryable, details), { http })
+  const text = mapped.code === 'PAGE_LIMIT_EXCEEDED' ? `Page limit exceeded (${providerCode}): ${message}` : message
+  return new MinerUError(failure(mapped.code, text, mapped.retryable, details), { http })
+}
+
+/** Per-file failure from batch polling/collection, preserving `err_code` (e.g. `-60006`) in `providerCode`. */
+function officialItemFailure(
+  item: OfficialV4ExtractResultItem,
+  fileId: ProviderSubmittedFile['fileId'],
+  credential: string | undefined,
+  traceId?: string,
+) {
+  const secrets = [credential ?? '']
+  const rawCode = item.err_code === undefined || item.err_code === null ? undefined : String(item.err_code).trim()
+  // Official business codes are numeric (e.g. -60006), unlike identifier-style self-hosted codes.
+  const providerCode = rawCode !== undefined && /^-?[0-9]{1,10}$/.test(rawCode) && sanitizeDiagnostic(rawCode, secrets) === rawCode
+    ? rawCode
+    : undefined
+  const message = item.err_msg ?? ''
+  const pageLimit = providerCode === '-60006'
+    || (providerCode === undefined && /-60006\b|页数.{0,6}(?:超过|超出|上限)|too many pages|page (?:count )?limit (?:is )?(?:exceeded|reached)|exceeds?.{0,20}page (?:count )?limit/i.test(message))
+  const reason = sanitizeDiagnostic(item.err_msg || (pageLimit ? 'Document exceeds upstream page limit' : 'Remote extraction failed'), secrets)
+  return failure(
+    pageLimit ? 'PAGE_LIMIT_EXCEEDED' : 'REMOTE_PARSE_FAILED',
+    pageLimit ? `Page limit exceeded (-60006): ${reason}` : reason,
+    false,
+    {
+      provider: 'official-v4',
+      fileId,
+      ...(providerCode === undefined ? {} : { providerCode }),
+      ...(traceId === undefined ? {} : { traceId }),
+    },
+  )
 }
 
 function externalHttpsUrl(raw: string, label: string): string {
@@ -416,11 +448,7 @@ export class OfficialV4Provider implements MinerUProvider {
       const fileState = mapOfficialFileState(item.state)
       const progress = parseProgress(item.extract_progress)
       const fileFailure = fileState === 'failed'
-        ? failure('REMOTE_PARSE_FAILED', sanitizeDiagnostic(item.err_msg || 'Remote document extraction failed', [context.credential ?? '']), false, {
-            provider: 'official-v4',
-            fileId: file.fileId,
-            traceId: data.trace_id,
-          })
+        ? officialItemFailure(item, file.fileId, context.credential, data.trace_id)
         : undefined
 
       fileSnapshots.push({
@@ -508,11 +536,7 @@ export class OfficialV4Provider implements MinerUProvider {
           fileId: file.fileId,
           name: file.name,
           artifacts: [],
-          failure: failure('REMOTE_PARSE_FAILED', sanitizeDiagnostic(item.err_msg || 'Remote extraction failed', [context.credential ?? '']), false, {
-            provider: 'official-v4',
-            fileId: file.fileId,
-            traceId: data.trace_id,
-          }),
+          failure: officialItemFailure(item, file.fileId, context.credential, data.trace_id),
         })
         continue
       }

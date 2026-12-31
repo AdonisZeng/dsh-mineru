@@ -62,6 +62,11 @@ export const Config = z.object({
     maxDelayMs: z.number(),
   }).volatile(),
   output: z.object({ maxInlineChars: z.number(), maxInlineImages: z.number() }).volatile(),
+  chunking: z.object({
+    enabled: z.boolean(),
+    maxPagesPerRequest: z.number(),
+    cacheChunks: z.boolean(),
+  }).volatile().default({ enabled: true, maxPagesPerRequest: 200, cacheChunks: false }),
   limits: z.object({
     maxFileBytes: z.number(),
     maxApiResponseBytes: z.number(),

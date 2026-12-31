@@ -41,6 +41,7 @@ import {
   ProviderHttpClient,
   describeV1Error,
   extractErrorDetail,
+  isPageLimitProviderCode,
   safeProviderCode,
 } from '../http/http-client.js'
 import { extractSafeZip } from '../http/safe-zip.js'
@@ -129,7 +130,7 @@ function remoteFileFailure(taskFile: SelfHostedV1TaskFile, fileId: MinerUFileId,
   const detail = describeV1Error(taskFile.error, 'Remote document extraction failed')
   const providerCode = safeProviderCode(detail?.code, secrets)
   return failure(
-    'REMOTE_PARSE_FAILED',
+    isPageLimitProviderCode(providerCode) ? 'PAGE_LIMIT_EXCEEDED' : 'REMOTE_PARSE_FAILED',
     sanitizeDiagnostic(detail?.message ?? 'Remote document extraction failed', secrets),
     false,
     { provider: 'self-hosted-v1', fileId, ...(providerCode === undefined ? {} : { providerCode }) },

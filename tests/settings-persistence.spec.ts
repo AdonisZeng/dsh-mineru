@@ -1,8 +1,10 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { expect, it, vi } from 'vitest'
 import { Config } from '../src/config/schema.js'
+import type { MinerUConfig } from '../src/config/model.js'
 import { defaultMinerUConfig } from '../src/config/parse.js'
-import { readRuntimeConfig } from '../src/plugin/settings-persistence.js'
+import { createSettingsPersistence, readRuntimeConfig } from '../src/plugin/settings-persistence.js'
+import type { SettingsForms } from '@deepseek-ai/dsh-settings'
 
 /** Boundary-only fake: the integration suite covers actual Cordis publication and Settings writes. */
 function runtime(effectiveConfig: unknown) {
@@ -38,4 +40,40 @@ it('retains complete domain validation rather than trusting malformed effective 
   expect(() => readRuntimeConfig(host.ctx)).toThrow(/output.maxInlineImages/)
   expect(host.raw).not.toHaveBeenCalled()
   expect(host.resolveConfig).not.toHaveBeenCalled()
+})
+
+it('persists the chunking section through volatile settings.replace and survives restart reads', async () => {
+  const initial = defaultMinerUConfig()
+  let published: MinerUConfig = initial
+  const effectiveRef = { current: Config(initial) }
+  const replace = vi.fn(async (_ns: string, live: Record<string, unknown>) => {
+    expect(live).toHaveProperty('chunking')
+    published = { ...published, ...live, chunking: live['chunking'] as MinerUConfig['chunking'] }
+    effectiveRef.current = Config(published)
+  })
+  const ctx = {
+    fiber: {
+      effectiveConfig: effectiveRef.current,
+      entry: { options: { id: 'entry_mineru', config: initial } },
+      get config() { throw new Error('no raw reads') },
+    },
+  } as unknown as Context
+  Object.defineProperty(ctx.fiber, 'effectiveConfig', { get: () => effectiveRef.current })
+
+  const settings = {
+    replace,
+    describe: () => [{ ns: 'entry_mineru', revision: 3 }],
+  } as unknown as SettingsForms
+  const persistence = createSettingsPersistence(ctx, settings, () => readRuntimeConfig(ctx), {
+    storage: initial.storage,
+    limits: { ...initial.limits },
+  })
+
+  const saved = await persistence.save({
+    ...initial,
+    chunking: { enabled: true, maxPagesPerRequest: 120, cacheChunks: true },
+  }, 3)
+  expect(replace).toHaveBeenCalledTimes(1)
+  expect(saved.config.chunking).toEqual({ enabled: true, maxPagesPerRequest: 120, cacheChunks: true })
+  expect(persistence.current().config.chunking.cacheChunks).toBe(true)
 })

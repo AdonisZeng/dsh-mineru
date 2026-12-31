@@ -12,8 +12,9 @@ src/
   plugin/            lifecycle（组装与释放顺序）、settings-persistence（保存与修订号）、credentials
   tools/             read_pdf / async_parse_pdf：参数解析、来源解析、任务适配、schema、渲染
   reader/            ReaderService 与阅读管线；page/ 为本地原页渲染（含独立的 PDF.js worker）
-  service/           ParseService（探测、命中、合并、生产、发布）与进程内 SharedOperationRegistry
-  source/            源文件准备：stat、大小限制、流式哈希、上传前复核、规范请求
+  service/           ParseService（探测、命中、合并、生产、发布、页范围分片编排）与进程内 SharedOperationRegistry；
+                     chunk-merge（纯函数分片规划与产物合并）、temp-chunk-sink（父暂存临时目录的分片 sink）
+  source/            源文件准备：stat、大小限制、流式哈希、上传前复核、规范请求、PDF 页数探测注入契约（叶子类型）
   providers/         registry（createProvider）、contract；official-v4/、self-hosted-v1/、
                      self-hosted-legacy-v2/；http/（HTTP 客户端、重试、安全 ZIP）
   storage/           paths、process-lock、access-gate、result-repository、artifact-sink、
@@ -43,6 +44,7 @@ loopback RPC → settings persistence / ParseService.probe / StorageMaintenanceS
 - storage 只依赖 domain 和 utils，不导入 service 或 Provider 实现。domain、config、contracts、source 是叶子模块。
 - client 只能导入 contracts、config/model 和 domain/ids；`tests/client-boundary.spec.ts` 检查这条边界。
 - 新增 Provider 类型从 `domain/ids.ts` 的 `PROVIDER_TYPES` 开始：配置解析、Schemastery 联合类型、默认值、输出枚举和工厂表都由它派生，映射类型保证穷尽。按协议区分的事实放在 `PROVIDER_TRAITS`，不要在 service 或 reader 里按类型分支。
+- 分片页码坐标系同样放在 `PROVIDER_TRAITS`：`chunkPageIndexMode` 为 `subset`（官方 v4 与 legacy v2：请求子集页码从 0 重新编号）或 `source`（自部署 4.1+ V1：保留原文件 0 基页索引）。合并只按 trait 映射并做请求集合范围校验，不在 service/reader 按 provider type 分支。
 
 ## 领域与缓存身份
 
@@ -51,6 +53,7 @@ loopback RPC → settings persistence / ParseService.probe / StorageMaintenanceS
 - 规范请求只持久化文件 ID、名称、字节数和 SHA-256；本地绝对路径和 stat 指纹只存在于临时的 `PreparedSourceFile`。
 - `ProviderJobRef` 只在一次 Provider 执行中存在，包含上游 task/batch ID 及 dataId/fileId/name 映射，不持久化，也不包含上传、CDN、状态或结果 URL。
 - manifest 为单文件、不可变，产物只记录规范化的相对路径；只有 ResultRepository 负责解析绝对路径。批量能力必须按源文件拆分缓存键和 manifest。
+- manifest v1 另有两个可选字段（旧 manifest 不带这两个键照常通过严格校验）：`pageCount`（本地 `pdfinfo`/`pdfjs` 探测得到的真实物理总页数及来源）与 `chunking`（`chunkCount` 和规范 `ranges` 列表，只在多分片合并结果上出现）。分片合并结果的父请求 `semantics.pages` 仍缺省，因此父缓存键、`result_id` 与未分段的同语义全量解析一致。
 
 `domain/cache-key.ts` 的规范 JSON 是缓存格式的一部分：键排序，Unicode 与数字规范化，规范化后的键碰撞明确拒绝。不能换成依赖属性插入顺序的 `JSON.stringify`。固定向量测试保护现有身份，Provider 的 `compatibilityKey` 输入同样有金样测试。
 
@@ -63,6 +66,9 @@ loopback RPC → settings persistence / ParseService.probe / StorageMaintenanceS
 3. 每次调用读取一次配置快照，经 ReaderService 传到 ParseService，轮询、重试、超时和安全上限都用这份快照。`async_parse_pdf` 在提交时取快照和路径。
 4. ReaderService 在 `StorageAccessGate.runShared` 内调用 `ParseService.ensurePublished`：准备源文件 → 构造规范请求（`effectiveParseDefaults`）→ 能力校验 → 计算兼容键和缓存键 → 查缓存（`cacheEnabled` 或续读时）→ 未命中则按"缓存键 + Provider profile ID"预留共享操作。
 5. 生产者在自己的 `runShared` 内运行：每次 Provider 调用解析一次凭据，产物写入 staging，校验后发布。等待者按 `poll_timeout_ms` 或配置等待；超时只结束本次等待，生产者继续。
+   - **页范围分片（仅全量 `.pdf` 请求，`chunking.enabled` 且 Provider `supportsPageRanges`）**：主动路径用注入的 `probePdfPageCount` 读本地页数（service 通过 `ParseServiceOptions.probePdfPageCount` 接收函数，不导入 `reader`；实现在 `reader/page/page-renderer` 的 `probePdfPageCount`，复用私有快照、信号量与 PDF.js 独立子进程），超过 `chunking.maxPagesPerRequest` 就按连续正整数区间切分；本地页数未知时先走单次解析，撞到页数超限（`PAGE_LIMIT_EXCEEDED`，官方云 `-60006`）再探测页数走一次被动兜底分片（上游实际限额低于配置 `maxPagesPerRequest` 时自动缩半单片页数再试）。
+   - 子请求以 `semantics.pages`（规范正整数区间，满足 `ParseSemantics.pages` 校验且为单连续区间）调用 Provider，因此同时兼容 legacy v2 的 `start_page_id`/`end_page_id` 与各上游区间语法。`cacheChunks: false`（默认）时子片收集进 `TempChunkSink`（写入父事务的 `staging/<op>/temp/`，不写最终 `files/` 路径，合并完一片即清理该片临时文件，提交前 `stagingTempDir` 与失败时的 `abort()` 兜底清理）；`cacheChunks: true` 时子片通过子缓存键 + `SharedOperationRegistry` 复用或运行 `produceSingle` 并发布为独立子 manifest，合并时从已发布子结果读取并校验摘要与字节数。子片串行执行，共用父操作取消信号。
+   - 合并把 `subset` 页码映射回原文 0 基页号（无法映射的 `page_idx` 直接省略，不写错值）、归并图片（相同子路径+哈希复用、同名不同字节改名并同步改写块 `img_path`、内联 `<img>` 与 `full.md` 链接、写唯一 `images/index.json`）、合并重排 `layout` 的 `pdf_info`、拼接带分片注释的 `full.md`，并写合并 `model.json` 索引。所有合并产物写进父 `ResultTransaction` 后照旧走 staging 校验与原子 rename，Reader 管线与 cursor-v3 无需感知分片。合并 JSON/Markdown 受 64 MiB 有界上限约束，分片计划有总页数（≤99999）和分片数（≤500）安全上限；`model-output` 必填时写入的是分片范围索引而非原始检测输出。分片合并结果首次阅读给出 `CHUNKED_PARSE_MERGED` 文档级提示（跨页段落/表格在交界处不自动续接），`projectContent` 与 `summarize` 优先使用 manifest `pageCount` 作为物理页数。非 PDF 和不可分片场景的 `PAGE_LIMIT_EXCEEDED` 错误消息明确给出可用替代路径，从不建议用 `read_pdf.pages` 绕过。
 6. reader 投影、分段并执行最终预算。模型支持图像且有附件服务时，图片通过 `attachments.saveImage` 附带。
 7. 工具的 `render` 生成文本展示；`presentationMeta` 只给出紧凑摘要（结果和文件 ID、来源、缓存命中、内容状态、是否有后续、计数、渲染器）。证据只在规范返回值中，因为宿主会在每次嵌套调用（如 run_code）中持久化展示元数据。
 
@@ -97,7 +103,7 @@ loopback RPC → settings persistence / ParseService.probe / StorageMaintenanceS
 - 输出：长边不超过 1600 px（保持纵横比），PNG 不超过 8 MiB；读取 PNG 前后复核大小和身份，检查尺寸、块结构、CRC 和 IEND 后才交给附件层。子进程 stdout/stderr 和输出文件增长都有上限。
 - 能力检测就是实际执行：不单独探测、不缓存永久不可用、文本阅读不触发探测。
 
-PDF.js 后端在独立 Node 子进程中运行 `pdfjs-worker.mjs`：用 `process.execPath` 启动、参数固定，带 `--disallow-code-generation-from-strings` 和 512 MiB old-space 上限；当宿主为 Electron（`process.versions.electron` 存在）时传入 `ELECTRON_RUN_AS_NODE=1`，使 `process.execPath` 以 Node 模式执行 worker。进程协议：成功退出码 0 并输出唯一的 `{page_count}` JSON；退出码 0 但 stdout 为空或格式不符合协议时归为渲染器故障（`PROVIDER_UNAVAILABLE`），不误报为文档错误；20 表示依赖或资源不可用，21 文档或页面错误，22 资源超限，23 其他错误（包括 `getDocument` 同步拒绝的参数错误，不归为文档错误）。父进程不把子进程输出或原始异常透传给模型。
+PDF.js 后端在独立 Node 子进程中运行 `pdfjs-worker.mjs`：用 `process.execPath` 启动、参数固定，带 `--disallow-code-generation-from-strings` 和 512 MiB old-space 上限；当宿主为 Electron（`process.versions.electron` 存在）时传入 `ELECTRON_RUN_AS_NODE=1`，使 `process.execPath` 以 Node 模式执行 worker。进程协议：成功退出码 0 并输出唯一的 `{page_count}` JSON；退出码 0 但 stdout 为空或格式不符合协议时归为渲染器故障（`PROVIDER_UNAVAILABLE`），不误报为文档错误；20 表示依赖或资源不可用，21 文档或页面错误，22 资源超限，23 其他错误（包括 `getDocument` 同步拒绝的参数错误，不归为文档错误）。父进程不把子进程输出或原始异常透传给模型。第三个位置参数除正整数页码外还接受 `'count'`：只打开文档读取 `numPages`、跳过 `getPage`/渲染/PNG 落盘，仍输出同一 `{page_count}` 协议，供 `probePdfPageCount` 在 `pdfinfo` 不可执行（ENOENT 等执行环境缺失）时回退数页（`pdfinfo` 文档错误不切换后端，返回未知）。
 
 worker 的加固：快照硬上限 200 MiB（同时受更小的配置上限约束）；原始页边不超过 1,000,000 pt；每张 Canvas 不超过 3,200,000 像素，活动 Canvas 合计不超过 12,800,000 像素，超限则失败而不是静默丢图。不导入 PDF 脚本沙箱，不执行 OpenAction、JavaScript 或 URI 动作，关闭 XFA 和系统字体；字体、CMap、WASM 只按包目录以 `O_NOFOLLOW` 读取（固定类型和扩展名，单个不超过 16 MiB；传给 PDF.js 的资源 URL 是以 `/` 结尾的 `file:` URL，仅用于通过参数校验，从不被抓取）；网络模块在 worker 内被禁用。PDF.js 的严格 operator-list 路径可能吞掉超大图像异常，worker 用容错路径并捕获固定的 `maxImageSize` 警告来返回资源错误；升级 PDF.js 时必须用真实 fixture 重新验证这一点。
 

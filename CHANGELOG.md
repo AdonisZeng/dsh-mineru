@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 
+## 0.4.0
+
+### Added
+
+- Automatically split PDF documents that exceed the upstream per-request page cap into page-range tasks across all three providers (`official-v4`, `self-hosted-v1`, `self-hosted-legacy-v2`), merge them into one immutable single-file result with original physical page numbers, and keep `read_pdf` pages filtering, `block_id`, `cursor-v3` and original-page view unchanged.
+- Add hot-updatable `chunking` settings (`enabled` default `true`, `maxPagesPerRequest` default `200`, `cacheChunks` default `false`) and a long-PDF splitting section on the settings page. With `cacheChunks: false` (default), chunk artifacts live only in parent staging temp storage and are removed on merge/abort; with `true`, per-chunk results are cached for reuse across retries.
+- Probe local PDF page counts via `pdfinfo` with a fallback to a new count-only mode in the sandboxed PDF.js worker (no page rendering, no PNG output) to plan splits before uploading.
+
+### Changed
+
+- Update tool descriptions and shared PDF guidance to explain automatic page-range splitting and that `read_pdf` `pages` only filters already-parsed output, never bypasses upstream page caps.
+
+### Fixed
+
+- Classify official cloud `-60006` (file page-count limit exceeded) as `PAGE_LIMIT_EXCEEDED` instead of generic `REMOTE_PARSE_FAILED`, and preserve per-file `err_code` from failed batch items into `providerCode` on both polling and collection paths.
+
 ## 0.3.3
 
 ### Changed

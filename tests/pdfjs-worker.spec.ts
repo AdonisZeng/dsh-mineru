@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises'
+import { access, mkdtemp, readFile, rm, truncate, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -108,6 +108,27 @@ describe.concurrent('PDF.js page worker', () => {
     expect(basename(args[3]!)).toBe('pdfjs-worker.mjs')
     expect(args.slice(-4)).toEqual(['/private/snapshot.pdf', '/private/page.png', '7', '12345'])
     expect(args).toHaveLength(8)
+    expect(buildPdfjsArgs('/private/snapshot.pdf', '/private/unused.png', 'count', 12345).slice(-4))
+      .toEqual(['/private/snapshot.pdf', '/private/unused.png', 'count', '12345'])
+  })
+
+  it('counts pages in count-only mode without rendering or writing a PNG', async ({ expect, onTestFinished }) => {
+    const { snapshotPath, outputPath } = await workerDir(onTestFinished)
+    const source = assemblePdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] >>',
+    ])
+    await writeFile(snapshotPath, source)
+    const result = await runWorker(buildPdfjsArgs(snapshotPath, outputPath, 'count', source.byteLength))
+    expect(result).toMatchObject({ exitCode: 0, stderr: Buffer.alloc(0) })
+    expect(result.stdout.toString()).toBe('{"page_count":3}')
+    await expect(access(outputPath)).rejects.toMatchObject({ code: 'ENOENT' })
+
+    await writeFile(snapshotPath, 'not a pdf')
+    expect(await runWorker(buildPdfjsArgs(snapshotPath, outputPath, 'count', 1000))).toEqual(silentExit(21))
   })
 
   it('renders a real one-page PDF offline with controlled stdout only', async ({ expect, onTestFinished }) => {

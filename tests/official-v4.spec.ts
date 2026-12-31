@@ -135,7 +135,7 @@ describe('OfficialV4Provider', () => {
       [-60003, 'REMOTE_PARSE_FAILED', false],
       [-60004, 'INVALID_REQUEST', false],
       [-60005, 'FILE_TOO_LARGE', false],
-      [-60006, 'REMOTE_PARSE_FAILED', false],
+      [-60006, 'PAGE_LIMIT_EXCEEDED', false],
       [-60007, 'PROVIDER_UNAVAILABLE', true],
       [-60008, 'REMOTE_PARSE_FAILED', false],
       [-60009, 'PROVIDER_RATE_LIMITED', true],
@@ -212,6 +212,33 @@ describe('OfficialV4Provider', () => {
       expect(snapshot.files[0]?.progress).toEqual({ completed: 3, total: 10 })
       expect(snapshot.files[1]?.failure).toMatchObject({ code: 'REMOTE_PARSE_FAILED', traceId: 'tr_status', fileId: FILE_2 })
       expect(snapshot.files[1]?.failure?.message).not.toContain(TOKEN)
+    })
+
+    it('classifies failed batch items with err_code -60006 as PAGE_LIMIT_EXCEEDED', async () => {
+      stubFetch({
+        [status('b')]: ok({ batch_id: 'b', extract_result: [
+          item('data_1', 'failed', { err_code: '-60006', err_msg: `Document exceeds page limit (${TOKEN})` }),
+          item('data_2', 'failed', { err_code: -60006, err_msg: 'Too many pages' }),
+        ] }, { trace_id: 'tr_limit' }),
+      })
+      const snapshot = await provider().inspect(batchRef('b', twoFiles), context())
+      for (const file of snapshot.files) {
+        expect(file.failure).toMatchObject({ code: 'PAGE_LIMIT_EXCEEDED', providerCode: '-60006', retryable: false, traceId: 'tr_limit' })
+        expect(file.failure?.message).toContain('-60006')
+        expect(file.failure?.message).not.toContain(TOKEN)
+      }
+    })
+
+    it('classifies failed items without err_code that report page limits in err_msg', async () => {
+      stubFetch({
+        [status('b')]: ok({ batch_id: 'b', extract_result: [
+          item('data_1', 'failed', { err_msg: '文件页数超过限制' }),
+          item('data_2', 'failed', { err_msg: '普通格式错误，不是页数问题' }),
+        ] }),
+      })
+      const snapshot = await provider().inspect(batchRef('b', twoFiles), context())
+      expect(snapshot.files[0]?.failure?.code).toBe('PAGE_LIMIT_EXCEEDED')
+      expect(snapshot.files[1]?.failure?.code).toBe('REMOTE_PARSE_FAILED')
     })
 
     it('maps reordered, renamed results strictly by data_id', async () => {

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { AdvancedSection } from './AdvancedSection.js'
+import { ChunkingSection } from './ChunkingSection.js'
 import { ParsingSection } from './ParsingSection.js'
 import { ServiceSection } from './ServiceSection.js'
 
@@ -8,6 +9,7 @@ export function ConnectionTab(): ReactNode {
     <>
       <ServiceSection />
       <ParsingSection />
+      <ChunkingSection />
       <AdvancedSection />
     </>
   )

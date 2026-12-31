@@ -23,6 +23,7 @@ const MINERU_TO_RPC_ERROR_CODE: Readonly<Record<MinerUErrorCode, string>> = {
   INVALID_REQUEST: 'mineru/invalid-argument',
   FILE_NOT_FOUND: 'mineru/not-found',
   FILE_TOO_LARGE: 'mineru/file-too-large',
+  PAGE_LIMIT_EXCEEDED: 'mineru/page-limit-exceeded',
   UNSUPPORTED_OPTION: 'mineru/unsupported-option',
   CREDENTIAL_MISSING: 'mineru/credential-missing',
   AUTHENTICATION_FAILED: 'mineru/auth-failed',

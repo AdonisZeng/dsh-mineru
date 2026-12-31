@@ -6,6 +6,7 @@ import { parseProviderDraft } from '../config/parse.js'
 import { createStructuredDiagnosticSink } from '../observability.js'
 import { createProvider } from '../providers/registry.js'
 import { ReaderService } from '../reader/reader-service.js'
+import { probePdfPageCount } from '../reader/page/page-renderer.js'
 import { registerRpc } from '../rpc.js'
 import { ParseService } from '../service/parse-service.js'
 import { SharedOperationRegistry } from '../service/shared-operations.js'
@@ -64,6 +65,7 @@ export async function apply(ctx: Context, _entryConfig: unknown = {}): Promise<(
       createProvider, results, operations: operationRegistry, accessGate,
       diagnostics: createStructuredDiagnosticSink(ctx.logger),
       resolveCredential: credentialResolver(ctx),
+      probePdfPageCount,
     })
     const reader = new ReaderService({ parser, results, accessGate })
 

@@ -15,7 +15,7 @@ import {
 } from '../domain/ids.js'
 import { MinerUError, failure } from '../domain/errors.js'
 import type { ArtifactKind, CanonicalParseRequest, CanonicalSourceFile } from '../domain/request.js'
-import type { ArtifactRef, MinerUResultManifest, ResultProducer } from '../domain/result.js'
+import type { ArtifactRef, MinerUResultManifest, ResultChunking, ResultPageCount, ResultProducer } from '../domain/result.js'
 import { parseMinerUResultManifest } from '../domain/schemas.js'
 import { canonicalJson, computeCacheKey } from '../domain/cache-key.js'
 import { computeFileSha256 } from '../utils/crypto.js'
@@ -228,7 +228,11 @@ export class ResultTransaction implements ArtifactSink {
     return this.sink.writeTemporary(name, input, maxBytes)
   }
 
-  buildManifest(file: CanonicalSourceFile, artifacts: readonly ArtifactRef[]): MinerUResultManifest {
+  buildManifest(
+    file: CanonicalSourceFile,
+    artifacts: readonly ArtifactRef[],
+    extras: { readonly pageCount?: ResultPageCount; readonly chunking?: ResultChunking } = {},
+  ): MinerUResultManifest {
     if (this.request.files.length !== 1 || this.request.files[0]?.fileId !== file.fileId) {
       throw new TypeError('Result manifests are single-file and must use the transaction request file')
     }
@@ -242,6 +246,8 @@ export class ResultTransaction implements ArtifactSink {
       producer: this.producer,
       files: [{ fileId: file.fileId, name: file.name, artifacts }],
       createdAt: Date.now(),
+      ...(extras.pageCount === undefined ? {} : { pageCount: extras.pageCount }),
+      ...(extras.chunking === undefined ? {} : { chunking: extras.chunking }),
     }
   }
 

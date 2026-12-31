@@ -24,6 +24,7 @@ describe('MinerU config defaults', () => {
       retry: { maxAttempts: 3, baseDelayMs: 500, maxDelayMs: 10000 },
       output: { maxInlineChars: 12000, maxInlineImages: 6 },
       storage: { retainSources: false },
+      chunking: { enabled: true, maxPagesPerRequest: 200, cacheChunks: false },
     })
     expect(config.providers.map(provider => provider.type)).toEqual(['self-hosted-legacy-v2', 'official-v4', 'self-hosted-v1'])
     expect(config.providers[1]).toMatchObject({ baseURL: 'https://mineru.net/api/v4', models: ['pipeline', 'vlm'] })
@@ -33,6 +34,27 @@ describe('MinerU config defaults', () => {
     })
     expect(config.storage.storageRoot).toMatch(/[\\/]cache[\\/]dsh-mineru$/)
     expect(parseConfig(config)).toEqual(config)
+  })
+
+  it('defaults omitted chunking to staging-then-clean and supports toggling cacheChunks on', () => {
+    const withoutChunking = { ...base() } as Record<string, unknown>
+    delete withoutChunking['chunking']
+    expect(parseConfig(withoutChunking).chunking).toEqual({ enabled: true, maxPagesPerRequest: 200, cacheChunks: false })
+
+    const custom = parseConfig({ ...base(), chunking: { enabled: true, maxPagesPerRequest: 80, cacheChunks: true } })
+    expect(custom.chunking).toEqual({ enabled: true, maxPagesPerRequest: 80, cacheChunks: true })
+    expect(parseConfig(custom)).toEqual(custom)
+  })
+
+  it.each<[string, Record<string, unknown>, RegExp]>([
+    ['zero pages per request', { maxPagesPerRequest: 0 }, /chunking\.maxPagesPerRequest/],
+    ['over maximum pages per request', { maxPagesPerRequest: 10_001 }, /chunking\.maxPagesPerRequest/],
+    ['fractional pages per request', { maxPagesPerRequest: 10.5 }, /chunking\.maxPagesPerRequest/],
+    ['non-boolean cacheChunks', { cacheChunks: 'yes' }, /chunking\.cacheChunks/],
+    ['non-boolean enabled', { enabled: 1 }, /chunking\.enabled/],
+    ['unknown chunking property', { extra: true }, /chunking contains unsupported property/],
+  ])('rejects invalid chunking config: %s', (_label, patch, pattern) => {
+    expect(() => parseConfig({ ...base(), chunking: { ...base().chunking, ...patch } })).toThrow(pattern)
   })
 })
 

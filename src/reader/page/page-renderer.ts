@@ -14,6 +14,7 @@ import { MinerUError, failure } from '../../domain/errors.js'
 import { BoundedReadError, readFileBounded } from '../../utils/bounded-read.js'
 import { emitDiagnostic } from '../../observability.js'
 import { buildPdfjsArgs } from './pdfjs-backend.js'
+import type { PdfPageCountProbe } from '../../source/page-count-probe.js'
 import type { MinerUDiagnosticSink } from '../../observability.js'
 
 /** Aspect-preserving Poppler target: the longer page edge is capped at 1600 pixels. */
@@ -680,3 +681,110 @@ export function createPdfPageRenderer(dependencies: PdfPageRendererDependencies 
 }
 
 export const renderPdfPage = createPdfPageRenderer()
+
+/**
+ * Best-effort local PDF page count on a private snapshot: Poppler `pdfinfo` first, then the
+ * sandboxed PDF.js worker in count-only mode. Document unreadability or unavailable renderers
+ * return undefined (unknown); caller cancellation and source-integrity failures still throw.
+ */
+export function createPdfPageCountProbe(dependencies: PdfPageRendererDependencies = {}): PdfPageCountProbe {
+  const runProcess = dependencies.runProcess ?? runPdfPageProcess
+  const temporaryRoot = dependencies.temporaryRoot ?? tmpdir()
+  const maxConcurrency = dependencies.maxConcurrency ?? MAX_PDF_PAGE_RENDER_CONCURRENCY
+  const runtimeMs = dependencies.runtimeMs ?? PDF_PAGE_RENDER_TIMEOUT_MS
+  const removeTemporaryDirectory = dependencies.removeTemporaryDirectory
+    ?? (path => rm(path, { recursive: true, force: true, maxRetries: 2 }))
+  if (!Number.isSafeInteger(maxConcurrency) || maxConcurrency < 1 || maxConcurrency > 32) {
+    throw new TypeError('maxConcurrency must be an integer between 1 and 32')
+  }
+  if (!Number.isSafeInteger(runtimeMs) || runtimeMs < 1) throw new TypeError('runtimeMs must be a positive safe integer')
+  const semaphore = new Semaphore(maxConcurrency)
+
+  return async input => {
+    const sourcePath = input.file_path
+    if (!isAbsolute(sourcePath)) throw new TypeError('Source path must be absolute')
+    const sourceName = basename(sourcePath)
+    if (extname(sourceName).toLowerCase() !== '.pdf') {
+      throw new MinerUError(failure('UNSUPPORTED_OPTION', 'PDF page-count probing supports PDF files only'))
+    }
+
+    const expiresAt = performance.now() + runtimeMs
+    const operation = new AbortController()
+    const onAbort = (): void => operation.abort(new DOMException('PDF page-count probe was cancelled', 'AbortError'))
+    input.signal.addEventListener('abort', onAbort, { once: true })
+    if (input.signal.aborted) onAbort()
+    const deadline = setTimeout(() => {
+      if (!operation.signal.aborted) operation.abort(new DOMException('PDF page-count probe timed out', 'TimeoutError'))
+    }, runtimeMs)
+    deadline.unref()
+    const remainingMs = (cap = runtimeMs): number => {
+      operation.signal.throwIfAborted()
+      const remaining = Math.ceil(expiresAt - performance.now())
+      if (remaining <= 0) {
+        operation.abort(new DOMException('PDF page-count probe timed out', 'TimeoutError'))
+        operation.signal.throwIfAborted()
+      }
+      return Math.min(cap, remaining)
+    }
+
+    let release: (() => void) | undefined
+    let temporaryDirectory: string | undefined
+    try {
+      release = await semaphore.acquire(operation.signal)
+      operation.signal.throwIfAborted()
+      temporaryDirectory = await mkdtemp(join(temporaryRoot, 'dsh-pdf-pages-'))
+      const snapshotPath = join(temporaryDirectory, 'source.pdf')
+      await snapshotSource(sourcePath, snapshotPath, sourceName, input.maxFileBytes, operation.signal)
+
+      try {
+        const info = await invokeProcess(runProcess, {
+          command: 'pdfinfo', args: ['-enc', 'UTF-8', snapshotPath],
+          cwd: temporaryDirectory, signal: operation.signal,
+          timeoutMs: remainingMs(10_000), maxStdoutBytes: MAX_PDFINFO_STDOUT_BYTES,
+          maxStderrBytes: MAX_PROCESS_STDERR_BYTES,
+        })
+        remainingMs()
+        if (info.signal !== null || info.exitCode !== 0) return undefined
+        return { page_count: parsePageCount(info.stdout), source: 'pdfinfo' as const }
+      } catch (error) {
+        remainingMs() // Cancellation/deadline wins over fallback or unknown result.
+        if (!(error instanceof RendererUnavailable)) return undefined
+      }
+
+      try {
+        const rendered = await invokeProcess(runProcess, {
+          command: 'pdfjs',
+          args: buildPdfjsArgs(snapshotPath, join(temporaryDirectory, 'unused.png'), 'count', input.maxFileBytes),
+          cwd: temporaryDirectory, signal: operation.signal,
+          timeoutMs: remainingMs(), maxStdoutBytes: MAX_RENDER_STDOUT_BYTES,
+          maxStderrBytes: MAX_PROCESS_STDERR_BYTES,
+        })
+        remainingMs()
+        return { page_count: parsePdfjsPageCount(rendered), source: 'pdfjs' as const }
+      } catch {
+        remainingMs()
+        return undefined
+      }
+    } catch (error) {
+      input.signal.throwIfAborted()
+      if (error instanceof MinerUError && (error.failure.code === 'FILE_NOT_FOUND' || error.failure.code === 'FILE_TOO_LARGE' || error.failure.code === 'INVALID_REQUEST')) {
+        throw error
+      }
+      return undefined
+    } finally {
+      try {
+        if (temporaryDirectory !== undefined) await removeTemporaryDirectory(temporaryDirectory)
+      } catch {
+        emitDiagnostic(dependencies.diagnostics, {
+          level: 'warn', phase: 'failed', errorCode: 'PROVIDER_UNAVAILABLE', retryable: true,
+        })
+      } finally {
+        release?.()
+        clearTimeout(deadline)
+        input.signal.removeEventListener('abort', onAbort)
+      }
+    }
+  }
+}
+
+export const probePdfPageCount = createPdfPageCountProbe()

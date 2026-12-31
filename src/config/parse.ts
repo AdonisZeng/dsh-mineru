@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path'
 import { PROVIDER_TYPES, asProviderConfigId, type MinerUProviderId, type ProviderConfigId } from '../domain/ids.js'
 import type { MinerUModel, ParseMethod } from '../domain/request.js'
 import {
+  DEFAULT_CHUNKING_CONFIG,
   DEFAULT_OUTPUT_CONFIG,
   DEFAULT_PARSE_DEFAULTS,
   DEFAULT_POLLING_CONFIG,
@@ -10,6 +11,7 @@ import {
   DEFAULT_SECURITY_LIMITS,
   DEFAULT_STORAGE_OPTIONS,
   MAX_INLINE_IMAGE_BUDGET,
+  MAX_CHUNK_PAGES_PER_REQUEST,
   MIN_INLINE_IMAGE_BUDGET,
   MINERU_CONFIG_SCHEMA_VERSION,
   SELF_HOSTED_TIERS,
@@ -45,12 +47,13 @@ export function defaultMinerUConfig(): MinerUConfig {
     retry: { ...DEFAULT_RETRY_CONFIG },
     output: { ...DEFAULT_OUTPUT_CONFIG },
     limits: { ...DEFAULT_SECURITY_LIMITS },
+    chunking: { ...DEFAULT_CHUNKING_CONFIG },
   }
 }
 
 export const ALLOWED_TOP_KEYS = new Set([
   'schemaVersion', 'activeProvider', 'providers', 'defaults', 'storage',
-  'polling', 'retry', 'output', 'limits',
+  'polling', 'retry', 'output', 'limits', 'chunking',
 ])
 /** Closed field set of each canonical provider profile. */
 export const PROVIDER_FIELDS: { readonly [T in MinerUProviderId]: ReadonlySet<string> } = {
@@ -64,6 +67,7 @@ const ALLOWED_STORAGE_KEYS = new Set(['storageRoot', 'cacheEnabled', 'retainSour
 const ALLOWED_POLLING_KEYS = new Set(['pollIntervalMs', 'pollTimeoutMs', 'requestTimeoutMs', 'operationTimeoutMs'])
 const ALLOWED_RETRY_KEYS = new Set(['maxAttempts', 'baseDelayMs', 'maxDelayMs'])
 const ALLOWED_OUTPUT_KEYS = new Set(['maxInlineChars', 'maxInlineImages'])
+const ALLOWED_CHUNKING_KEYS = new Set(['enabled', 'maxPagesPerRequest', 'cacheChunks'])
 const ALLOWED_LIMITS_KEYS = new Set([
   'maxFileBytes', 'maxApiResponseBytes', 'maxZipDownloadBytes',
   'maxZipEntries', 'maxZipEntryBytes', 'maxZipTotalBytes', 'maxZipCompressionRatio',
@@ -227,6 +231,9 @@ export function parseCanonical(input: Record<string, unknown>, fallback: MinerUC
   const limits = record(input.limits ?? {}, 'limits')
   assertAllowedKeys(limits, ALLOWED_LIMITS_KEYS, 'limits')
 
+  const chunking = record(input.chunking ?? {}, 'chunking')
+  assertAllowedKeys(chunking, ALLOWED_CHUNKING_KEYS, 'chunking')
+
   const model = defaults.model === undefined ? fallback.defaults.model : defaults.model
   if (model !== 'pipeline' && model !== 'vlm') throw new TypeError('defaults.model is invalid')
 
@@ -304,6 +311,17 @@ export function parseCanonical(input: Record<string, unknown>, fallback: MinerUC
       maxZipEntryBytes: positive(limits.maxZipEntryBytes, fallback.limits.maxZipEntryBytes, 'limits.maxZipEntryBytes'),
       maxZipTotalBytes: positive(limits.maxZipTotalBytes, fallback.limits.maxZipTotalBytes, 'limits.maxZipTotalBytes'),
       maxZipCompressionRatio: positive(limits.maxZipCompressionRatio, fallback.limits.maxZipCompressionRatio, 'limits.maxZipCompressionRatio'),
+    },
+    chunking: {
+      enabled: booleanValue(chunking.enabled, fallback.chunking.enabled, 'chunking.enabled'),
+      maxPagesPerRequest: boundedPositive(
+        chunking.maxPagesPerRequest,
+        fallback.chunking.maxPagesPerRequest,
+        'chunking.maxPagesPerRequest',
+        1,
+        MAX_CHUNK_PAGES_PER_REQUEST,
+      ),
+      cacheChunks: booleanValue(chunking.cacheChunks, fallback.chunking.cacheChunks, 'chunking.cacheChunks'),
     },
   }
 

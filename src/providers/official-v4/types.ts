@@ -39,6 +39,7 @@ export interface OfficialV4ExtractResultItem {
   readonly file_name?: string
   readonly state: string
   readonly full_zip_url?: string
+  readonly err_code?: string | number | null
   readonly err_msg?: string
   readonly extract_progress?: OfficialV4ExtractProgressObject | number | null | unknown
 }

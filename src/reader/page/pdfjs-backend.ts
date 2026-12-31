@@ -25,7 +25,7 @@ function pathArgument(value: string, name: string): string {
 export function buildPdfjsArgs(
   snapshotPath: string,
   outputPath: string,
-  page: number,
+  page: number | 'count',
   maxFileBytes: number,
 ): string[] {
   return [
@@ -35,7 +35,7 @@ export function buildPdfjsArgs(
     fileURLToPath(PDFJS_WORKER_URL),
     pathArgument(snapshotPath, 'snapshotPath'),
     pathArgument(outputPath, 'outputPath'),
-    positiveInteger(page, 'page', MAX_PAGE_NUMBER),
+    page === 'count' ? 'count' : positiveInteger(page, 'page', MAX_PAGE_NUMBER),
     positiveInteger(maxFileBytes, 'maxFileBytes'),
   ]
 }

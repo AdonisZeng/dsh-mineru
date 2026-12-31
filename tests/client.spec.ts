@@ -54,6 +54,7 @@ import {
   DEFAULT_OUTPUT_CONFIG,
   DEFAULT_POLLING_CONFIG,
   DEFAULT_RETRY_CONFIG,
+  DEFAULT_CHUNKING_CONFIG,
   defaultProviderConfig,
   type MinerUConfig,
 } from '../src/config/model.js'
@@ -408,6 +409,18 @@ describe('advanced defaults and section resets', () => {
     const reset = resetConfigSection({ ...base, storage: { ...base.storage, storageRoot: '/data', cacheEnabled: false, stagingTtlMs: 1 } }, 'storage')
     expect(reset.storage).toEqual({ ...base.storage, storageRoot: '/data' })
   })
+
+  it('resets chunking options without touching other sections', () => {
+    const base = defaultMinerUConfig()
+    const edited = {
+      ...base,
+      chunking: { enabled: false, maxPagesPerRequest: 50, cacheChunks: true },
+      storage: { ...base.storage, cacheEnabled: false },
+    }
+    const reset = resetConfigSection(edited, 'chunking')
+    expect(reset.chunking).toEqual(DEFAULT_CHUNKING_CONFIG)
+    expect(reset.storage.cacheEnabled).toBe(false)
+  })
 })
 
 describe('unit fields', () => {
@@ -438,6 +451,17 @@ describe('unit fields', () => {
     const config = defaultMinerUConfig()
     expect(NUMBER_FIELDS.retryDelay.bounds({ ...config, retry: { ...config.retry, maxDelayMs: 800 } })).toEqual([1, 800])
     expect(NUMBER_FIELDS.maxImages.bounds(config)).toEqual([0, 100])
+  })
+
+  it('edits maxPagesPerRequest in the chunking section with 1..10000 bounds', () => {
+    const config = defaultMinerUConfig()
+    const spec = NUMBER_FIELDS.maxPagesPerRequest
+    expect(readNumber(config, spec)).toBe(200)
+    expect(spec.bounds(config)).toEqual([1, 10_000])
+    const next = writeNumber(config, spec, parseNumber('150', 1, spec.bounds(config))!)
+    expect(next.chunking.maxPagesPerRequest).toBe(150)
+    expect(next.chunking.cacheChunks).toBe(false)
+    expect(parseNumber('0', 1, spec.bounds(config))).toBeUndefined()
   })
 })
 

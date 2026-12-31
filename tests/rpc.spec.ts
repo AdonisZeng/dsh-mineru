@@ -142,6 +142,7 @@ describe('MinerU RPC error mapping', () => {
     ['STORAGE_LOCKED', 'mineru/storage-locked'],
     ['SETTINGS_CONFLICT', 'mineru/conflict'],
     ['CANCELLED', 'mineru/cancelled'],
+    ['PAGE_LIMIT_EXCEEDED', 'mineru/page-limit-exceeded'],
   ])('maps %s to %s', (code, rpcCode) => {
     expect(mapRpcError(new MinerUError(failure(code, 'message')))).toEqual({ code: rpcCode, message: 'message' })
   })

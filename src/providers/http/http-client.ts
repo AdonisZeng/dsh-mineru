@@ -76,6 +76,15 @@ export function safeProviderCode(code: string | undefined, secrets: readonly str
   return sanitizeDiagnostic(code, secrets) === code ? code : undefined
 }
 
+const PAGE_LIMIT_PROVIDER_CODES = new Set([
+  'page_limit_exceeded', 'max_pages_exceeded', 'file_page_limit_exceeded', 'page_count_exceeded',
+])
+
+/** Documented upstream error-code tokens that specifically mean the page-count cap was exceeded. */
+export function isPageLimitProviderCode(code: string | undefined): boolean {
+  return code !== undefined && PAGE_LIMIT_PROVIDER_CODES.has(code.toLowerCase())
+}
+
 /**
  * Extracts the diagnostic of an API error response body. A self-hosted V1 body is read as the V1
  * error envelope first; otherwise the JSON fields detail, message, error and msg are inspected
@@ -123,7 +132,9 @@ export function createHttpStatusError(
   const options = { http: { status, retryAfterMs } }
   const details = { provider, ...(providerCode === undefined ? {} : { providerCode }) }
   let err: MinerUError
-  if (provider === 'official-v4') {
+  if (isPageLimitProviderCode(providerCode)) {
+    err = new MinerUError(failure('PAGE_LIMIT_EXCEEDED', `Document exceeds upstream page-count limit (${String(status)})${diagnostic}`, false, details), options)
+  } else if (provider === 'official-v4') {
     if (status === 401 || status === 403) {
       err = new MinerUError(failure('AUTHENTICATION_FAILED', `Official MinerU authentication failed (${String(status)})${diagnostic}`, false, details), options)
     } else if (status === 404) {
